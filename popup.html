@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NSE Technical Dashboard</title>
+<link rel="stylesheet" href="dashboard.css">
+<style>
+  body.popup { width: 340px; padding: 16px; margin: 0; }
+  .popup h1 { font-size: 18px; margin: 0 0 2px; }
+  .popup p { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+  .popup form { display: flex; gap: 6px; }
+  .popup input { flex: 1; }
+  #recent { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
+</head>
+<body class="popup">
+  <h1>NSE Technical Dashboard</h1>
+  <p>Enter a company name or NSE symbol, such as Reliance or TCS.</p>
+  <form id="f">
+    <input id="q" type="text" placeholder="Company name or symbol" autocomplete="off" autofocus required>
+    <button type="submit">Open</button>
+  </form>
+  <div id="recent"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

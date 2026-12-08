@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE Technical Dashboard</title>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="nse-badge">NSE</span>
+    <span class="brand-text">National Stock Exchange of India, technical dashboard</span>
+  </div>
+  <form id="search" class="search">
+    <input id="q" type="text" placeholder="Company name or NSE symbol" autocomplete="off" required>
+    <button type="submit">Search</button>
+  </form>
+</header>
+
+<main>
+  <div id="error" class="error" role="alert" hidden></div>
+  <div id="loading" class="loading" hidden>Looking up NSE listing…</div>
+  <div id="alts" class="alts" hidden></div>
+
+  <section id="view" hidden>
+    <div class="hero">
+      <div>
+        <h1 id="name"></h1>
+        <div class="ticker"><span class="nse-badge sm">NSE</span><span id="symbol"></span><span id="asof" class="muted"></span></div>
+      </div>
+      <div class="price-block">
+        <div id="price" class="price"></div>
+        <div id="chg" class="chg"></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-bar">
+        <div class="legend">
+          <span class="lg l-price">Close</span><span class="lg l-50">50-day average</span>
+          <span class="lg l-200">200-day average</span><span class="lg l-bb">Bollinger band</span>
+        </div>
+        <div class="ranges" id="ranges">
+          <button data-n="63">3M</button><button data-n="126">6M</button><button data-n="252" class="on">1Y</button><button data-n="500">2Y</button>
+        </div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+
+    <div id="groups" class="groups"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  Listings and prices are for NSE (symbols ending .NS) from Yahoo Finance, and may be delayed.
+  Indicators are calculated in your browser from daily candles. This is not investment advice.
+</footer>
+<script src="dashboard.js"></script>
+</body>
+</html>
