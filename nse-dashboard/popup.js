@@ -15,7 +15,7 @@ chrome.storage.local.get({ recent: [] }, ({ recent }) => {
     const b = document.createElement("button");
     b.className = "chip";
     b.type = "button";
-    b.textContent = r.symbol.replace(".NS", "");
+    b.textContent = r.symbol.replace(/\.(NS|BO)$/, "");
     b.title = r.name;
     b.addEventListener("click", () => open(r.symbol));
     box.appendChild(b);

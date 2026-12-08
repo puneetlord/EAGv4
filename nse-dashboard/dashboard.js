@@ -1,6 +1,6 @@
 "use strict";
 
-/* ---------- data access (Yahoo Finance, NSE symbols end with .NS) ---------- */
+/* ---------- data access (Yahoo Finance: NSE symbols end with .NS, BSE symbols with .BO) ---------- */
 const HOSTS = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
 
 async function yf(path) {
@@ -15,32 +15,68 @@ async function yf(path) {
   throw last;
 }
 
-class NotOnNSE extends Error {}
+class NotListed extends Error {}
 
-async function resolveNSE(input) {
-  const q = input.trim().replace(/^NSE\s*:\s*/i, "");
-  const found = [];
-  let sawOtherExchange = false;
-  const add = (symbol, name) => { if (!found.some((f) => f.symbol === symbol)) found.push({ symbol, name }); };
+const exOf = (sym) => (/\.BO$/i.test(sym) ? "BSE" : "NSE");
+const baseOf = (sym) => sym.replace(/\.(NS|BO)$/i, "");
+const isIndian = (sym) => /\.(NS|BO)$/i.test(sym || "");
+const normName = (n) => (n || "").toLowerCase().replace(/&/g, "and").replace(/\b(limited|ltd)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
 
-  const j = await yf(`/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=20&newsCount=0&lang=en-IN&region=IN`);
+/* Merge NSE and BSE symbols of the same company into one entry: { name, key, bases, listings: { NSE, BSE } } */
+function groupCompanies(cands) {
+  const groups = [];
+  for (const c of cands) {
+    const ex = exOf(c.symbol), key = normName(c.name), base = baseOf(c.symbol);
+    const g = groups.find((x) => !x.listings[ex] && (x.key === key || (!/^\d+$/.test(base) && x.bases.has(base))));
+    if (g) { g.listings[ex] = c.symbol; g.bases.add(base); }
+    else groups.push({ name: c.name, key, bases: new Set([base]), listings: { [ex]: c.symbol } });
+  }
+  return groups;
+}
+
+async function resolveListed(input) {
+  const q = input.trim().replace(/^(NSE|BSE)\s*:\s*/i, "");
+  const cands = [];
+  const add = (symbol, name) => { if (!cands.some((c) => c.symbol === symbol)) cands.push({ symbol, name: name || symbol }); };
+
+  const j = await yf(`/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=25&newsCount=0&lang=en-IN&region=IN`);
   for (const x of j.quotes || []) {
-    if (!x.symbol) continue;
-    if (x.symbol.endsWith(".NS") && (!x.quoteType || x.quoteType === "EQUITY")) add(x.symbol, x.longname || x.shortname || x.symbol);
-    else sawOtherExchange = true;
+    if (isIndian(x.symbol) && (!x.quoteType || x.quoteType === "EQUITY")) add(x.symbol, x.longname || x.shortname);
   }
 
-  // a bare ticker such as TCS or M&M: probe the .NS symbol directly
-  if (!found.length && /^[A-Za-z0-9&\-.]{1,25}$/.test(q)) {
-    const sym = /\.NS$/i.test(q) ? q.toUpperCase() : q.toUpperCase() + ".NS";
-    try {
-      const c = await yf(`/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`);
-      const m = c.chart && c.chart.result && c.chart.result[0] && c.chart.result[0].meta;
-      if (m && m.exchangeName === "NSI") add(sym, m.longName || m.shortName || sym);
-    } catch (e) { /* not found: handled below */ }
+  // a bare NSE ticker (TCS, M&M) or BSE code (500325): probe the symbol directly
+  if (!cands.length && /^[A-Za-z0-9&\-.]{1,25}$/.test(q)) {
+    const up = q.toUpperCase();
+    const syms = isIndian(up) ? [up] : /^\d{5,6}$/.test(up) ? [up + ".BO"] : [up + ".NS", up + ".BO"];
+    for (const sym of syms) {
+      try {
+        const c = await yf(`/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`);
+        const m = c.chart && c.chart.result && c.chart.result[0] && c.chart.result[0].meta;
+        const ok = m && (exOf(sym) === "NSE" ? m.exchangeName === "NSI" : /^(BSE|BOM)$/i.test(m.exchangeName || ""));
+        if (ok) add(sym, m.longName || m.shortName);
+      } catch (e) { /* not listed under this symbol */ }
+    }
   }
-  if (!found.length) throw new NotOnNSE(sawOtherExchange ? "other" : "none");
-  return found;
+  if (!cands.length) throw new NotListed();
+  return groupCompanies(cands);
+}
+
+/* Find (and sanity-check) the listing on the other exchange. Returns its symbol or null.
+   The check compares last closes: one company trades at nearly the same price on both exchanges. */
+async function findCounterpart(group, have, load) {
+  const other = have === "NSE" ? "BSE" : "NSE";
+  let sym = group.listings[other];
+  if (!sym) {
+    const b = baseOf(group.listings[have]);
+    if (have === "NSE") sym = b + ".BO"; else if (!/^\d+$/.test(b)) sym = b + ".NS";
+  }
+  if (!sym) return null;
+  try {
+    const d = await load(sym), base = await load(group.listings[have]);
+    if (other === "NSE" && d.meta.exchangeName !== "NSI") return null;
+    const ratio = d.rows[d.rows.length - 1].c / base.rows[base.rows.length - 1].c;
+    return ratio > 0.8 && ratio < 1.25 ? sym : null;
+  } catch (e) { return null; }
 }
 
 async function loadCandles(symbol) {
@@ -327,16 +363,19 @@ function wireChart() {
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text != null) e.textContent = text; return e; };
 
-function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = false; $("view").hidden = true; $("alts").hidden = true; }
+let CUR = null; // the company currently shown: { group, groups, cache, ex, checked }
 
-function render(match, data) {
+function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = false; $("view").hidden = true; $("alts").hidden = true; $("loading").hidden = true; }
+
+function renderListing(group, ex, data) {
   const { rows, meta } = data, I = compute(rows), L = rows.length - 1;
   STATE = { rows, I, range: STATE ? STATE.range : 252 };
   const px = rows[L].c, prev = L > 0 ? rows[L - 1].c : meta.chartPreviousClose;
-  const ch = px - prev;
+  const ch = px - prev, symbol = group.listings[ex];
 
-  $("name").textContent = meta.longName || match.name;
-  $("symbol").textContent = match.symbol.replace(/\.NS$/, "") + " on NSE";
+  $("name").textContent = meta.longName || group.name;
+  const badge = $("exbadge"); badge.textContent = ex; badge.className = (ex === "NSE" ? "nse-badge" : "bse-badge") + " sm";
+  $("symbol").textContent = baseOf(symbol) + " on " + ex;
   $("asof").textContent = "Daily close, " + new Date(rows[L].t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   $("price").textContent = inr(px);
   $("chg").textContent = (ch >= 0 ? "+" : "") + num(ch) + " (" + pct((ch / prev) * 100) + ")";
@@ -366,36 +405,93 @@ function render(match, data) {
     gEl.appendChild(box);
   });
 
-  document.title = match.symbol.replace(".NS", "") + " | NSE Technical Dashboard";
+  document.title = baseOf(symbol) + " on " + ex + " | NSE and BSE Technical Dashboard";
   $("view").hidden = false; drawChart(null);
 }
 
-async function run(input, preferred) {
-  $("error").hidden = true; $("alts").hidden = true; $("view").hidden = true; $("loading").hidden = false;
+/* Tabs appear only when the company is listed on both exchanges. */
+function renderTabs(ctx) {
+  if (CUR !== ctx) return;
+  const l = ctx.group.listings, both = !!(l.NSE && l.BSE), box = $("tabs");
+  box.textContent = ""; box.hidden = !both;
+  $("note").textContent = !both && ctx.checked ? "Listed on " + (l.NSE ? "NSE" : "BSE") + " only" : "";
+  if (!both) return;
+  ["NSE", "BSE"].forEach((ex) => {
+    const b = el("button", "tab"); b.type = "button"; b.dataset.ex = ex;
+    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(ex === ctx.ex));
+    b.append(document.createTextNode(ex), el("small", null, baseOf(l[ex])));
+    b.title = ex === "NSE" ? "National Stock Exchange of India" : "BSE (formerly Bombay Stock Exchange)";
+    b.onclick = () => { if (ctx.ex !== ex) selectExchange(ctx, ex); };
+    box.appendChild(b);
+  });
+}
+
+const loadCached = (ctx) => async (sym) => ctx.cache[sym] || (ctx.cache[sym] = await loadCandles(sym));
+
+async function selectExchange(ctx, ex) {
   try {
-    const matches = await resolveNSE(input);
-    const match = (preferred && matches.find((m) => m.symbol === preferred)) || matches[0];
-    const data = await loadCandles(match.symbol);
-    $("loading").hidden = true;
-    render(match, data);
-    if (matches.length > 1) {
-      const a = $("alts"); a.innerHTML = ""; a.appendChild(el("span", null, "Other NSE matches:"));
-      matches.filter((m) => m.symbol !== match.symbol).slice(0, 6).forEach((m) => {
-        const b = el("button", "chip", m.symbol.replace(".NS", "") + " - " + m.name); b.type = "button";
-        b.onclick = () => run(m.symbol, m.symbol); a.appendChild(b);
-      });
-      a.hidden = false;
-    }
+    $("loading").textContent = "Loading " + ex + " data…"; $("loading").hidden = false;
+    const data = await loadCached(ctx)(ctx.group.listings[ex]);
+    if (CUR !== ctx) return;
+    ctx.ex = ex; $("loading").hidden = true;
+    renderListing(ctx.group, ex, data); renderTabs(ctx);
+  } catch (e) {
+    if (CUR === ctx) showError("Could not load " + ex + " data for this company. (" + (e.message || e) + ")");
+  }
+}
+
+function renderAlts(group, groups) {
+  const a = $("alts"); a.innerHTML = "";
+  const others = groups.filter((g) => g !== group).slice(0, 6);
+  if (!others.length) { a.hidden = true; return; }
+  a.appendChild(el("span", null, "Other matches:"));
+  others.forEach((g) => {
+    const sym = g.listings.NSE || g.listings.BSE;
+    const b = el("button", "chip", baseOf(sym) + " - " + g.name); b.type = "button";
+    b.onclick = () => { startLoading(); openCompany(g, groups); };
+    a.appendChild(b);
+  });
+  a.hidden = false;
+}
+
+function startLoading() {
+  $("error").hidden = true; $("alts").hidden = true; $("view").hidden = true; $("tabs").hidden = true;
+  $("loading").textContent = "Looking up NSE and BSE listings…"; $("loading").hidden = false;
+}
+
+async function openCompany(group, groups) {
+  const ctx = CUR = { group, groups, cache: {}, ex: null, checked: false };
+  try {
+    const ex = group.listings.NSE ? "NSE" : "BSE";
+    const data = await loadCached(ctx)(group.listings[ex]);
+    if (CUR !== ctx) return;
+    ctx.ex = ex; $("loading").hidden = true; $("error").hidden = true;
+    renderListing(group, ex, data); renderAlts(group, groups); renderTabs(ctx);
     try { // remember for the popup
+      const symbol = group.listings.NSE || group.listings.BSE;
       chrome.storage.local.get({ recent: [] }, ({ recent }) => {
-        const next = [{ symbol: match.symbol, name: match.name }, ...recent.filter((r) => r.symbol !== match.symbol)].slice(0, 8);
+        const next = [{ symbol, name: group.name }, ...recent.filter((r) => r.symbol !== symbol)].slice(0, 8);
         chrome.storage.local.set({ recent: next });
       });
     } catch (e) { /* storage unavailable */ }
+    // look for the same company on the other exchange, then show tabs if it is there
+    const sym = await findCounterpart(group, ex, loadCached(ctx));
+    const other = ex === "NSE" ? "BSE" : "NSE";
+    if (sym) group.listings[other] = sym; else delete group.listings[other];
+    ctx.checked = true; renderTabs(ctx);
   } catch (e) {
-    $("loading").hidden = true;
-    if (e instanceof NotOnNSE) {
-      showError('"' + input + '" is not listed on NSE (National Stock Exchange of India). Check the spelling, or try the company\'s NSE symbol.');
+    if (CUR === ctx) showError("Could not reach the market data service. Check your internet connection and try again. (" + (e.message || e) + ")");
+  }
+}
+
+async function run(input) {
+  startLoading();
+  try {
+    const groups = await resolveListed(input);
+    await openCompany(groups[0], groups);
+  } catch (e) {
+    if (e instanceof NotListed) {
+      showError('"' + input + '" is not listed on NSE or BSE. Check the spelling, or try the company\'s NSE symbol or BSE code.');
     } else {
       showError("Could not reach the market data service. Check your internet connection and try again. (" + (e.message || e) + ")");
     }
@@ -410,5 +506,5 @@ $("search").addEventListener("submit", (e) => {
 wireChart();
 document.querySelectorAll(".legend .lg").forEach((x) => attachTerm(x, x.textContent.trim()));
 const initial = new URLSearchParams(location.search).get("q");
-if (initial) { $("q").value = initial.replace(/\.NS$/i, ""); run(initial); }
+if (initial) { $("q").value = initial.replace(/\.(NS|BO)$/i, ""); run(initial); }
 else $("q").focus();

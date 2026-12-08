@@ -1,9 +1,11 @@
-// Right-click selected text on any page to open its NSE dashboard.
+// Right-click selected text on any page to open its NSE or BSE dashboard.
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: "nse-dashboard",
-    title: 'NSE dashboard for "%s"',
-    contexts: ["selection"]
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: "nse-dashboard",
+      title: 'NSE and BSE dashboard for "%s"',
+      contexts: ["selection"]
+    });
   });
 });
 

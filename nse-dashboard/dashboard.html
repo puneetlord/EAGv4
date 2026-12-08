@@ -3,31 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NSE Technical Dashboard</title>
+<title>NSE and BSE Technical Dashboard</title>
 <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <span class="nse-badge">NSE</span>
-    <span class="brand-text">National Stock Exchange of India, technical dashboard</span>
+    <span class="nse-badge">NSE</span><span class="bse-badge">BSE</span>
+    <span class="brand-text">Technical dashboard for Indian stock exchanges</span>
   </div>
   <form id="search" class="search">
-    <input id="q" type="text" placeholder="Company name or NSE symbol" autocomplete="off" required>
+    <input id="q" type="text" placeholder="Company name, NSE symbol or BSE code" autocomplete="off" required>
     <button type="submit">Search</button>
   </form>
 </header>
 
 <main>
   <div id="error" class="error" role="alert" hidden></div>
-  <div id="loading" class="loading" hidden>Looking up NSE listing…</div>
+  <div id="loading" class="loading" hidden>Looking up NSE and BSE listings…</div>
   <div id="alts" class="alts" hidden></div>
 
   <section id="view" hidden>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Exchange" hidden></div>
     <div class="hero">
       <div>
         <h1 id="name"></h1>
-        <div class="ticker"><span class="nse-badge sm">NSE</span><span id="symbol"></span><span id="asof" class="muted"></span></div>
+        <div class="ticker"><span id="exbadge" class="nse-badge sm">NSE</span><span id="symbol"></span><span id="asof" class="muted"></span><span id="note" class="muted"></span></div>
       </div>
       <div class="price-block">
         <div id="price" class="price"></div>
@@ -55,7 +56,7 @@
 </main>
 
 <footer class="foot">
-  Listings and prices are for NSE (symbols ending .NS) from Yahoo Finance, and may be delayed.
+  Covers companies listed on NSE (National Stock Exchange of India) and BSE (formerly Bombay Stock Exchange). Prices come from Yahoo Finance and may be delayed.
   Indicators are calculated in your browser from daily candles. This is not investment advice.
   Tip: any term with a dotted underline explains itself when you hover over it, tab to it, or tap it.
 </footer>

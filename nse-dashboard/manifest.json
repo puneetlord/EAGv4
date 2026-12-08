@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "NSE Technical Dashboard",
-  "version": "1.1.0",
-  "description": "Type any company listed on NSE (National Stock Exchange of India) and get a dashboard of key technical indicators.",
+  "name": "NSE and BSE Technical Dashboard",
+  "version": "1.2.0",
+  "description": "Type any company listed on NSE or BSE and get a dashboard of key technical indicators, with tabs to switch exchange.",
   "action": {
-    "default_title": "NSE Technical Dashboard",
+    "default_title": "NSE and BSE Technical Dashboard",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },

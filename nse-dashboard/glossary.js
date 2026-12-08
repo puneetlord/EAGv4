@@ -3,7 +3,7 @@
 /* Plain-language explanations. Hidden until someone hovers, focuses (Tab) or taps a dotted-underline term. */
 const GLOSSARY = {
   /* price and range */
-  "Last close": { t: "Last close", w: "The price at which the stock finished its most recent trading session on NSE.", r: "Every other number on this page is measured against it." },
+  "Last close": { t: "Last close", w: "The price at which the stock finished its most recent trading session on the exchange you are viewing.", r: "Every other number on this page is measured against it." },
   "52-week high": { t: "52-week high", w: "The highest price the stock touched in the past year.", r: "Trading close to it shows strength. A move above it is often watched as a breakout." },
   "52-week low": { t: "52-week low", w: "The lowest price the stock touched in the past year.", r: "Trading close to it shows weakness. A move below it can mean sellers are in control." },
   "Position in 52-week range": { t: "Position in 52-week range", w: "Where today's price sits between the 52-week low (0%) and the 52-week high (100%).", r: "Above about 66% is the upper third of the year's range, below about 33% is the lower third." },
@@ -55,7 +55,7 @@ const GLOSSARY = {
   "Fading": { t: "Volume fading", w: "Recent trading activity is clearly lower than the 50-day norm.", r: "Moves on fading volume are less convincing." },
 
   /* chart legend */
-  "Close": { t: "Close", w: "The line of daily closing prices on NSE.", r: "Hover over the chart to see the exact figures for any day." },
+  "Close": { t: "Close", w: "The line of daily closing prices on the exchange you are viewing.", r: "Hover over the chart to see the exact figures for any day." },
   "50-day average": { t: "50-day average", w: "The 50-day simple moving average drawn on the chart.", r: "Price above it suggests a healthy medium-term trend." },
   "200-day average": { t: "200-day average", w: "The 200-day simple moving average drawn on the chart.", r: "The long-term trend line. Price above it is generally seen as strong." },
   "Bollinger band": { t: "Bollinger Bands", w: "The shaded area is two standard deviations above and below the 20-day average price.", r: "Prices usually stay inside the band. A squeeze (narrow band) often comes before a bigger move." }
