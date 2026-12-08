@@ -1,12 +1,17 @@
-# NSE Technical Dashboard (Chrome extension)
+# NSE Technical Dashboard
 
-Install: open chrome://extensions, switch on Developer mode, choose "Load unpacked", and select this folder.
+A Chrome extension that takes a company name or NSE symbol and shows a dashboard of key technical indicators for companies listed on the NSE (National Stock Exchange of India).
 
-Use: click the toolbar icon, type a company name or NSE symbol (for example "Infosys" or "TCS"), and press Open.
-You can also select text on any web page, right-click, and choose "NSE dashboard for ...".
+## Features
+- Search by company name or NSE symbol (e.g. Infosys, TCS)
+- Indicators: SMA 20/50/200, EMA 12/26, RSI, MACD, Stochastic, ADX, Bollinger Bands, ATR, volatility, volume, returns
+- Price chart with volume and RSI panels
+- Clear error if the company is not listed on NSE
 
-If the company has no NSE listing, the dashboard shows: "<input> is not listed on NSE (National Stock Exchange of India)."
+## Install
+1. Open `chrome://extensions`
+2. Turn on Developer mode
+3. Click "Load unpacked" and select this folder
 
-Data: Yahoo Finance public endpoints (NSE symbols end in .NS), daily candles, possibly delayed.
-Indicators are computed locally: SMA 20/50/200, EMA 12/26, RSI 14, MACD, Stochastic, ADX, Bollinger Bands, ATR, volatility, volume, returns.
-Not investment advice.
+## Data
+Yahoo Finance public endpoints (NSE symbols end in `.NS`). Data may be delayed. Not investment advice.
