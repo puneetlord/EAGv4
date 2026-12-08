@@ -76,3 +76,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 8px; }
 .foot { max-width: 1180px; margin: 0 auto; padding: 18px 28px 32px; color: var(--muted); font-size: 12.5px; }
 @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .price, .chg { text-align: left; } #chart { height: 440px; } }
 @media (prefers-reduced-motion: no-preference) { .track i { transition: left .5s ease; } }
+
+/* glossary: terms look quiet until someone wants the explanation */
+.term { border-bottom: 1px dotted var(--muted); cursor: help; }
+.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.legend .term, .vt.term { border-bottom-width: 1px; }
+#glossary { position: fixed; z-index: 20; max-width: 320px; background: var(--ink); color: var(--panel); padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.25); pointer-events: none; }
+#glossary .g-title { font: 600 15px/1.2 var(--serif); margin-bottom: 6px; }
+#glossary p { margin: 0 0 6px; }
+#glossary p:last-child { margin-bottom: 0; }
+#glossary .g-how { opacity: .85; }

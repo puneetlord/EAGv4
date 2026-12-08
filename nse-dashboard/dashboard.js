@@ -209,7 +209,7 @@ function buildGroups(rows, I) {
     ]},
     { title: "Returns", rows: [
       ["1 week", 5], ["1 month", 21], ["3 months", 63], ["6 months", 126], ["1 year", 252]
-    ].map(([k, d]) => ({ k, v: pct(ret(d)), tone: ret(d) == null ? "" : cls(ret(d)) })) }
+    ].map(([k, d]) => ({ k, g: "Returns", v: pct(ret(d)), tone: ret(d) == null ? "" : cls(ret(d)) })) }
   ];
 }
 
@@ -344,7 +344,7 @@ function render(match, data) {
 
   const groups = buildGroups(rows, I), vd = verdictOf(groups);
   const vEl = $("verdict"); vEl.innerHTML = "";
-  vEl.appendChild(el("div", "vt " + vd.tone, vd.label));
+  const vt = el("div", "vt " + vd.tone, vd.label); attachTerm(vt, "Overall signal"); vEl.appendChild(vt);
   const track = el("div", "track"); const mk = document.createElement("i"); mk.style.left = vd.pos + "%"; track.appendChild(mk);
   vEl.appendChild(track);
   const lbl = el("div", "track-lbl"); lbl.append(el("span", null, "Bearish"), el("span", null, "Bullish")); vEl.appendChild(lbl);
@@ -355,9 +355,12 @@ function render(match, data) {
     const box = el("section", "group"); box.appendChild(el("h2", null, gr.title));
     gr.rows.forEach((r) => {
       const row = el("div", "row");
-      row.appendChild(el("span", "k", r.k));
+      const k = el("span", "k", r.k); attachTerm(k, r.g || r.k);
+      const pill = el("span", "pill " + (r.s ? r.s[1] : "none"), r.s ? r.s[0] : "-");
+      if (r.s) attachTerm(pill, r.s[0]);
+      row.appendChild(k);
       row.appendChild(el("span", "v " + (r.tone || ""), r.v));
-      row.appendChild(el("span", "pill " + (r.s ? r.s[1] : "none"), r.s ? r.s[0] : "-"));
+      row.appendChild(pill);
       box.appendChild(row);
     });
     gEl.appendChild(box);
@@ -405,6 +408,7 @@ $("search").addEventListener("submit", (e) => {
   history.replaceState(null, "", "?q=" + encodeURIComponent(q)); run(q);
 });
 wireChart();
+document.querySelectorAll(".legend .lg").forEach((x) => attachTerm(x, x.textContent.trim()));
 const initial = new URLSearchParams(location.search).get("q");
 if (initial) { $("q").value = initial.replace(/\.NS$/i, ""); run(initial); }
 else $("q").focus();
