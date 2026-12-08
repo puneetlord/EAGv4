@@ -1,39 +1,6 @@
 "use strict";
 
-/* ---------- data access (Yahoo Finance: NSE symbols end with .NS, BSE symbols with .BO) ---------- */
-const HOSTS = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
-
-async function yf(path) {
-  let last;
-  for (const h of HOSTS) {
-    try {
-      const r = await fetch(h + path);
-      if (r.ok) return await r.json();
-      last = new Error("HTTP " + r.status);
-    } catch (e) { last = e; }
-  }
-  throw last;
-}
-
-class NotListed extends Error {}
-
-const exOf = (sym) => (/\.BO$/i.test(sym) ? "BSE" : "NSE");
-const baseOf = (sym) => sym.replace(/\.(NS|BO)$/i, "");
-const isIndian = (sym) => /\.(NS|BO)$/i.test(sym || "");
-const normName = (n) => (n || "").toLowerCase().replace(/&/g, "and").replace(/\b(limited|ltd)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
-
-/* Merge NSE and BSE symbols of the same company into one entry: { name, key, bases, listings: { NSE, BSE } } */
-function groupCompanies(cands) {
-  const groups = [];
-  for (const c of cands) {
-    const ex = exOf(c.symbol), key = normName(c.name), base = baseOf(c.symbol);
-    const g = groups.find((x) => !x.listings[ex] && (x.key === key || (!/^\d+$/.test(base) && x.bases.has(base))));
-    if (g) { g.listings[ex] = c.symbol; g.bases.add(base); }
-    else groups.push({ name: c.name, key, bases: new Set([base]), listings: { [ex]: c.symbol } });
-  }
-  return groups;
-}
-
+/* ---------- data access (shared helpers such as yf, groupCompanies and baseOf live in market.js) ---------- */
 async function resolveListed(input) {
   const q = input.trim().replace(/^(NSE|BSE)\s*:\s*/i, "");
   const cands = [];
@@ -498,13 +465,32 @@ async function run(input) {
   }
 }
 
+const setUrl = (query) => { try { history.replaceState(null, "", query); } catch (e) { /* address bar is cosmetic */ } };
+
 $("search").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("q").value.trim(); if (!q) return;
-  history.replaceState(null, "", "?q=" + encodeURIComponent(q)); run(q);
+  setUrl("?q=" + encodeURIComponent(q)); run(q);
 });
 wireChart();
 document.querySelectorAll(".legend .lg").forEach((x) => attachTerm(x, x.textContent.trim()));
-const initial = new URLSearchParams(location.search).get("q");
-if (initial) { $("q").value = initial.replace(/\.(NS|BO)$/i, ""); run(initial); }
+
+// type-ahead: choosing a suggestion opens that company directly
+attachSuggest($("q"), {
+  recent: true,
+  onPick: (g, all) => {
+    const sym = g.listings.NSE || g.listings.BSE;
+    $("q").value = g.name;
+    setUrl("?q=" + encodeURIComponent(g.name) + "&sym=" + encodeURIComponent(sym));
+    startLoading(); openCompany(g, all);
+  }
+});
+
+const params = new URLSearchParams(location.search);
+const initial = params.get("q"), initialSym = params.get("sym");
+if (initialSym && isIndian(initialSym)) {
+  const g = groupFromSymbol(initialSym, initial);
+  $("q").value = initial || baseOf(initialSym);
+  startLoading(); openCompany(g, [g]);
+} else if (initial) { $("q").value = initial.replace(/\.(NS|BO)$/i, ""); run(initial); }
 else $("q").focus();

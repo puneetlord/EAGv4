@@ -100,3 +100,19 @@ main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 8px; }
 .tab[aria-selected="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--tabc); }
 .tab:hover { border-color: var(--muted); }
 #note { margin-left: 4px; font-weight: 400; }
+
+/* type-ahead suggestions */
+.suggest-wrap { position: relative; flex: 1; min-width: 0; }
+.search .suggest-wrap { flex: none; width: 280px; max-width: 60vw; }
+.suggest-wrap input { width: 100%; max-width: none; }
+.suggest { position: absolute; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-height: 360px; overflow-y: auto; z-index: 40; }
+.search .suggest { left: auto; right: 0; width: 420px; max-width: 92vw; }
+.suggest-wrap.inline .suggest { position: static; box-shadow: none; margin-top: 6px; max-height: 260px; }
+.suggest li[role="option"] { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.suggest li[aria-selected="true"] { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent); }
+.sg-main { min-width: 0; }
+.sg-name { display: block; font-weight: 600; }
+.sg-sym { display: block; font-size: 12px; color: var(--muted); }
+.sg-ex { display: flex; gap: 4px; flex: none; }
+.suggest mark { background: color-mix(in srgb, var(--nse) 25%, transparent); color: inherit; border-radius: 2px; }
+.sg-head, .sg-note { padding: 6px 10px; font-size: 12.5px; color: var(--muted); }

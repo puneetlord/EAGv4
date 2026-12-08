@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NSE and BSE Technical Dashboard",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Type any company listed on NSE or BSE and get a dashboard of key technical indicators, with tabs to switch exchange.",
   "action": {
     "default_title": "NSE and BSE Technical Dashboard",
