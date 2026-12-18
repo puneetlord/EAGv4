@@ -37,6 +37,17 @@
       <div class="verdict" id="verdict"></div>
     </div>
 
+    <div id="news" class="news" role="region" aria-label="Latest news for this company" hidden>
+      <div class="news-bar">
+        <span class="news-live"><i></i>AI NEWS</span>
+        <div class="news-viewport"><div id="news-track" class="news-track"></div></div>
+      </div>
+      <div class="news-foot">
+        <span id="news-status" class="news-status" aria-live="polite"></span>
+        <details id="news-list" class="news-list" hidden><summary id="news-count">Read all stories</summary><ul id="news-items"></ul></details>
+      </div>
+    </div>
+
     <div class="chart-wrap">
       <div class="chart-bar">
         <div class="legend">
@@ -57,12 +68,16 @@
 
 <footer class="foot">
   Covers companies listed on NSE (National Stock Exchange of India) and BSE (formerly Bombay Stock Exchange). Prices come from Yahoo Finance and may be delayed.
-  Indicators are calculated in your browser from daily candles. This is not investment advice.
+  Indicators are calculated in your browser from daily candles. News comes from Google News or Yahoo Finance; sentiment and impact are an AI model's reading of the headlines and can be wrong. This is not investment advice.
   Tip: any term with a dotted underline explains itself when you hover over it, tab to it, or tap it.
 </footer>
 <script src="market.js"></script>
 <script src="suggest.js"></script>
 <script src="glossary.js"></script>
+<script src="newsSchema.js"></script>
+<script src="news.js"></script>
+<script src="llm.js"></script>
+<script src="ticker.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

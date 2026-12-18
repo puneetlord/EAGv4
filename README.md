@@ -1,6 +1,6 @@
 # NSE and BSE Technical Dashboard
 
-A Chrome extension (Manifest V3, version 1.3.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both.
+A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both.
 
 ## Features
 
@@ -18,6 +18,15 @@ A Chrome extension (Manifest V3, version 1.3.0) for Indian stocks. Type a compan
 - **Recent searches**: the last 8 companies you opened appear as chips in the popup, and in the dashboard's search box when it is focused and empty.
 - If a search matches several companies, the others appear as "Other matches" chips above the dashboard.
 - A clear error message if the company is not listed on NSE or BSE.
+
+### AI news banner (Assignment 2)
+- A news-channel style strip above the chart scrolls the stock's price and day change, then its latest news.
+- Real headlines from the last 14 days come from Google News RSS, with Bing News and Yahoo Finance as fallbacks.
+- Gemini reads the headlines and returns JSON that must follow a schema (`newsSchema.js`), one entry per story: `id`, `date`, `headline`, `sentiment` (Positive, Negative, Neutral), `impact` (High, Medium, Low), `summary` and `why_it_matters`.
+- The reply **streams**: each story joins the banner as soon as it is complete, before the rest has arrived.
+- **Every reply is validated**: JSON parse, required fields, enums, word limits, `id` must point at a real input headline and `date` must match it. A reply that fails is **retried once** with the error list. If the retry fails too, the banner falls back to the plain headlines.
+- Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
+- No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
 ### Indicators
 - **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).
@@ -45,6 +54,17 @@ A Chrome extension (Manifest V3, version 1.3.0) for Indian stocks. Type a compan
 2. Turn on Developer mode.
 3. Click "Load unpacked" and select the `nse-dashboard` folder in this repository.
 
+### Gemini key
+Put your key in `nse-dashboard/.env` (this file is git-ignored):
+
+```
+GEMINI_API_KEY=your-key
+# optional, defaults to gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Reload the extension in `chrome://extensions` after changing it.
+
 ## How to use
 - Click the extension icon, type a company and pick a suggestion or press Open.
 - Or right-click selected text on any page.
@@ -60,12 +80,20 @@ A Chrome extension (Manifest V3, version 1.3.0) for Indian stocks. Type a compan
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |
+| `news.js` | Fetches recent headlines (Google News, Bing News, Yahoo Finance) |
+| `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
+| `llm.js` | Reads `.env`, streams from Gemini, validates and retries once |
+| `ticker.js` | The scrolling news banner |
+| `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
+
+## Results (two models)
+`node bench/run_bench.js` runs 10 NSE companies through two Gemini models with the same saved headlines. Latest results are in [bench/results.md](bench/results.md).
 
 ## Data
 - Prices come from Yahoo Finance public endpoints. NSE symbols end in `.NS` and BSE symbols end in `.BO`.
 - The extension loads two years of daily candles and calculates every indicator in your browser.
 - Data may be delayed.
-- Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`.
+- Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`, `news.google.com` and `www.bing.com` (headlines) and `generativelanguage.googleapis.com` (Gemini).
 
 ## Disclaimer
-This tool is for learning and information only. It is not investment advice.
+This tool is for learning and information only. It is not investment advice. News sentiment and impact are an AI model's reading of headlines and can be wrong.

@@ -347,6 +347,7 @@ function renderListing(group, ex, data) {
   $("price").textContent = inr(px);
   $("chg").textContent = (ch >= 0 ? "+" : "") + num(ch) + " (" + pct((ch / prev) * 100) + ")";
   $("chg").className = "chg " + cls(ch);
+  Ticker.setQuote({ label: baseOf(symbol) + " " + ex, price: inr(px), change: (ch >= 0 ? "▲ " : "▼ ") + pct((ch / prev) * 100), tone: cls(ch) });
 
   const groups = buildGroups(rows, I), vd = verdictOf(groups);
   const vEl = $("verdict"); vEl.innerHTML = "";
@@ -423,6 +424,7 @@ function renderAlts(group, groups) {
 
 function startLoading() {
   $("error").hidden = true; $("alts").hidden = true; $("view").hidden = true; $("tabs").hidden = true;
+  Ticker.reset();
   $("loading").textContent = "Looking up NSE and BSE listings…"; $("loading").hidden = false;
 }
 
@@ -434,6 +436,8 @@ async function openCompany(group, groups) {
     if (CUR !== ctx) return;
     ctx.ex = ex; $("loading").hidden = true; $("error").hidden = true;
     renderListing(group, ex, data); renderAlts(group, groups); renderTabs(ctx);
+    // news banner: real headlines, read by Gemini and streamed in (once per company, not per exchange tab)
+    Ticker.load(data.meta.longName || group.name, baseOf(group.listings[ex]), group.listings[ex]);
     try { // remember for the popup
       const symbol = group.listings.NSE || group.listings.BSE;
       chrome.storage.local.get({ recent: [] }, ({ recent }) => {
