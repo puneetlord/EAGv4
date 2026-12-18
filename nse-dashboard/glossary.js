@@ -58,7 +58,17 @@ const GLOSSARY = {
   "Close": { t: "Close", w: "The line of daily closing prices on the exchange you are viewing.", r: "Hover over the chart to see the exact figures for any day." },
   "50-day average": { t: "50-day average", w: "The 50-day simple moving average drawn on the chart.", r: "Price above it suggests a healthy medium-term trend." },
   "200-day average": { t: "200-day average", w: "The 200-day simple moving average drawn on the chart.", r: "The long-term trend line. Price above it is generally seen as strong." },
-  "Bollinger band": { t: "Bollinger Bands", w: "The shaded area is two standard deviations above and below the 20-day average price.", r: "Prices usually stay inside the band. A squeeze (narrow band) often comes before a bigger move." }
+  "Bollinger band": { t: "Bollinger Bands", w: "The shaded area is two standard deviations above and below the 20-day average price.", r: "Prices usually stay inside the band. A squeeze (narrow band) often comes before a bigger move." },
+
+  /* mutual fund holdings tab */
+  "MF flow signal": { t: "Mutual fund buying or selling", w: "Last month's net mutual fund buying or selling, as a share of everything funds already hold in this stock. Within 0.1% either way counts as flat; beyond 0.5% is clear buying or selling.", r: "Further right means funds added more. One month is a weak signal; look for the same direction over several months." },
+  "MF ownership": { t: "MF ownership", w: "The share of the company's total shares owned by all Indian mutual funds together, from the quarterly shareholding pattern the company files with NSE and BSE.", r: "High ownership means strong institutional interest, but also that heavy fund selling can weigh on the price." },
+  "Net MF flow": { t: "Net MF flow", w: "The value of shares all mutual funds bought in the month minus the value they sold, worked out from the funds' monthly portfolio disclosures.", r: "Positive means funds were accumulating, negative means they were trimming. Compare it with how much they hold in total." },
+  "Fund houses buying vs selling": { t: "Fund houses buying vs selling", w: "How many asset management companies increased their shares in the stock last month, against how many reduced them.", r: "Broad buying by many fund houses says more than one large purchase by a single house." },
+  "How widely held": { t: "Schemes and fund houses", w: "How many individual mutual fund schemes, and how many fund houses, hold at least some of this stock.", r: "A rising count means more funds are taking an interest. Different trackers count index funds and ETFs differently." },
+  "New entries": { t: "New entries", w: "Schemes that did not hold the stock the month before and bought it this month.", r: "Fresh entries are often an early sign of new institutional interest." },
+  "Full exits": { t: "Full exits", w: "Schemes that held the stock the month before and sold every share this month.", r: "Several exits in a row can mean funds have lost conviction." },
+  "Conviction": { t: "Conviction", w: "The schemes that put the largest share of their own money into this stock.", r: "A fund putting 4% of its portfolio in one stock is a much stronger bet than one putting 0.2%." }
 };
 
 /* One shared popover. Opens on hover, keyboard focus, or tap; Esc or a click elsewhere closes it. */

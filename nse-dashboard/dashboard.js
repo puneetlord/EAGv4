@@ -341,6 +341,7 @@ function renderListing(group, ex, data) {
   const ch = px - prev, symbol = group.listings[ex];
 
   $("name").textContent = meta.longName || group.name;
+  Logo.show($("logo"), meta.longName || group.name, group.listings.NSE || group.listings.BSE);
   const badge = $("exbadge"); badge.textContent = ex; badge.className = (ex === "NSE" ? "nse-badge" : "bse-badge") + " sm";
   $("symbol").textContent = baseOf(symbol) + " on " + ex;
   $("asof").textContent = "Daily close, " + new Date(rows[L].t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -374,24 +375,39 @@ function renderListing(group, ex, data) {
   });
 
   document.title = baseOf(symbol) + " on " + ex + " | NSE and BSE Technical Dashboard";
+  $("tech").hidden = false; $("mf").hidden = true;
   $("view").hidden = false; drawChart(null);
 }
 
-/* Tabs appear only when the company is listed on both exchanges. */
+/* One tab per exchange the company is listed on, then the MF Holdings tab. ctx.view is "NSE", "BSE" or "MF". */
 function renderTabs(ctx) {
   if (CUR !== ctx) return;
   const l = ctx.group.listings, both = !!(l.NSE && l.BSE), box = $("tabs");
-  box.textContent = ""; box.hidden = !both;
+  box.textContent = ""; box.hidden = false;
   $("note").textContent = !both && ctx.checked ? "Listed on " + (l.NSE ? "NSE" : "BSE") + " only" : "";
-  if (!both) return;
-  ["NSE", "BSE"].forEach((ex) => {
+  ["NSE", "BSE"].filter((ex) => l[ex]).forEach((ex) => {
     const b = el("button", "tab"); b.type = "button"; b.dataset.ex = ex;
-    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(ex === ctx.ex));
+    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(ex === ctx.view));
     b.append(document.createTextNode(ex), el("small", null, baseOf(l[ex])));
     b.title = ex === "NSE" ? "National Stock Exchange of India" : "BSE (formerly Bombay Stock Exchange)";
-    b.onclick = () => { if (ctx.ex !== ex) selectExchange(ctx, ex); };
+    b.onclick = () => { if (ctx.view !== ex) selectExchange(ctx, ex); };
     box.appendChild(b);
   });
+  const m = el("button", "tab"); m.type = "button"; m.dataset.ex = "MF";
+  m.setAttribute("role", "tab"); m.setAttribute("aria-selected", String(ctx.view === "MF"));
+  m.append(document.createTextNode("MF Holdings"), el("small", null, "Mutual funds"));
+  m.title = "Are mutual funds buying or selling this stock?";
+  m.onclick = () => { if (ctx.view !== "MF") showMF(ctx); };
+  box.appendChild(m);
+}
+
+function showMF(ctx) {
+  if (CUR !== ctx) return;
+  ctx.view = "MF";
+  const l = ctx.group.listings, nse = l.NSE ? baseOf(l.NSE) : null, bse = l.BSE ? baseOf(l.BSE) : null;
+  MF.render($("mf"), $("name").textContent || ctx.group.name, nse, bse);
+  $("tech").hidden = true; $("mf").hidden = false;
+  renderTabs(ctx);
 }
 
 const loadCached = (ctx) => async (sym) => ctx.cache[sym] || (ctx.cache[sym] = await loadCandles(sym));
@@ -401,7 +417,7 @@ async function selectExchange(ctx, ex) {
     $("loading").textContent = "Loading " + ex + " data…"; $("loading").hidden = false;
     const data = await loadCached(ctx)(ctx.group.listings[ex]);
     if (CUR !== ctx) return;
-    ctx.ex = ex; $("loading").hidden = true;
+    ctx.ex = ctx.view = ex; $("loading").hidden = true;
     renderListing(ctx.group, ex, data); renderTabs(ctx);
   } catch (e) {
     if (CUR === ctx) showError("Could not load " + ex + " data for this company. (" + (e.message || e) + ")");
@@ -429,12 +445,12 @@ function startLoading() {
 }
 
 async function openCompany(group, groups) {
-  const ctx = CUR = { group, groups, cache: {}, ex: null, checked: false };
+  const ctx = CUR = { group, groups, cache: {}, ex: null, view: null, checked: false };
   try {
     const ex = group.listings.NSE ? "NSE" : "BSE";
     const data = await loadCached(ctx)(group.listings[ex]);
     if (CUR !== ctx) return;
-    ctx.ex = ex; $("loading").hidden = true; $("error").hidden = true;
+    ctx.ex = ctx.view = ex; $("loading").hidden = true; $("error").hidden = true;
     renderListing(group, ex, data); renderAlts(group, groups); renderTabs(ctx);
     // news banner: real headlines, read by Gemini and streamed in (once per company, not per exchange tab)
     Ticker.load(data.meta.longName || group.name, baseOf(group.listings[ex]), group.listings[ex]);

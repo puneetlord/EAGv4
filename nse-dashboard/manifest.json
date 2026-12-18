@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "NSE and BSE Technical Dashboard",
-  "version": "2.0.0",
-  "description": "Type any company listed on NSE or BSE and get a dashboard of key technical indicators, with a live AI news ticker above the chart.",
+  "version": "2.1.0",
+  "description": "Type any company listed on NSE or BSE and get a dashboard of key technical indicators, with a live AI news ticker above the chart and a mutual fund holdings tab.",
   "action": {
     "default_title": "NSE and BSE Technical Dashboard",
     "default_popup": "popup.html",
@@ -16,6 +16,7 @@
     "https://query2.finance.yahoo.com/*",
     "https://news.google.com/*",
     "https://www.bing.com/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://www.wikidata.org/*"
   ]
 }

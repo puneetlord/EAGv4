@@ -24,19 +24,23 @@
   <div id="alts" class="alts" hidden></div>
 
   <section id="view" hidden>
-    <div id="tabs" class="tabs" role="tablist" aria-label="Exchange" hidden></div>
+    <div id="tabs" class="tabs" role="tablist" aria-label="View" hidden></div>
     <div class="hero">
       <div>
         <h1 id="name"></h1>
         <div class="ticker"><span id="exbadge" class="nse-badge sm">NSE</span><span id="symbol"></span><span id="asof" class="muted"></span><span id="note" class="muted"></span></div>
       </div>
       <div class="price-block">
-        <div id="price" class="price"></div>
-        <div id="chg" class="chg"></div>
+        <div id="logo" class="logo" aria-hidden="true"></div>
+        <div>
+          <div id="price" class="price"></div>
+          <div id="chg" class="chg"></div>
+        </div>
       </div>
       <div class="verdict" id="verdict"></div>
     </div>
 
+    <div id="tech">
     <div id="news" class="news" role="region" aria-label="Latest news for this company" hidden>
       <div class="news-bar">
         <span class="news-live"><i></i>AI NEWS</span>
@@ -63,12 +67,15 @@
     </div>
 
     <div id="groups" class="groups"></div>
+    </div>
+
+    <section id="mf" class="mf" aria-labelledby="mf-h" hidden></section>
   </section>
 </main>
 
 <footer class="foot">
   Covers companies listed on NSE (National Stock Exchange of India) and BSE (formerly Bombay Stock Exchange). Prices come from Yahoo Finance and may be delayed.
-  Indicators are calculated in your browser from daily candles. News comes from Google News or Yahoo Finance; sentiment and impact are an AI model's reading of the headlines and can be wrong. This is not investment advice.
+  Indicators are calculated in your browser from daily candles. News comes from Google News or Yahoo Finance; sentiment and impact are an AI model's reading of the headlines and can be wrong. Mutual fund figures come from fund houses' monthly portfolio disclosures; the tab marks sample data clearly. This is not investment advice.
   Tip: any term with a dotted underline explains itself when you hover over it, tab to it, or tap it.
 </footer>
 <script src="market.js"></script>
@@ -78,6 +85,9 @@
 <script src="news.js"></script>
 <script src="llm.js"></script>
 <script src="ticker.js"></script>
+<script src="logo.js"></script>
+<script src="mf-data.js"></script>
+<script src="mf.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

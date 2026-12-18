@@ -30,6 +30,14 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
+### MF Holdings tab
+- A third tab beside NSE and BSE answers one question for investors: are mutual funds buying or selling this stock?
+- It shows a selling-to-buying gauge (last month's net flow as a share of what funds hold), a one-line plain-English summary, MF ownership %, net MF flow, fund houses buying vs selling, how many schemes and fund houses hold the stock, the biggest buyer and seller, new entries and full exits, the strongest-conviction schemes, the top 5 fund houses by stake and a 6-month net flow strip.
+- **Data is sample only for now.** There is no free per-stock feed: the source data is each fund house's monthly portfolio disclosure (linked from AMFI) and the quarterly shareholding pattern on NSE and BSE. `mf-data.js` holds hand-collected November 2026 figures for City Union Bank, marked SAMPLE DATA in the tab. Other stocks show a "no data yet" note with a button to preview the layout on the sample.
+
+### Company logo
+- The price card shows the company's logo: the logo file on its Wikidata entry, else its website's icon (via Google's favicon service), else its initials on a coloured tile. Results are cached for 30 days.
+
 ### Indicators
 - **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).
 - **Trend**: SMA 20, 50 and 200, EMA 12 vs EMA 26, golden or death cross (50-day vs 200-day), ADX 14.
@@ -86,6 +94,8 @@ Reload the extension in `chrome://extensions` after changing it.
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
 | `llm.js` | Reads `.env`, streams from Gemini, validates and retries once |
 | `ticker.js` | The scrolling news banner |
+| `mf.js`, `mf-data.js` | The MF Holdings tab and its (sample) data |
+| `logo.js` | Company logo lookup with initials fallback |
 | `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
 
 ## Results (two models)
@@ -113,7 +123,7 @@ Demo video: _add the YouTube link here_.
 - Prices come from Yahoo Finance public endpoints. NSE symbols end in `.NS` and BSE symbols end in `.BO`.
 - The extension loads two years of daily candles and calculates every indicator in your browser.
 - Data may be delayed.
-- Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`, `news.google.com` and `www.bing.com` (headlines) and `generativelanguage.googleapis.com` (Gemini).
+- Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`, `news.google.com` and `www.bing.com` (headlines) `generativelanguage.googleapis.com` (Gemini) and `www.wikidata.org` (company logos).
 
 ## Disclaimer
 This tool is for learning and information only. It is not investment advice. News sentiment and impact are an AI model's reading of headlines and can be wrong.
