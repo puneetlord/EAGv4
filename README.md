@@ -1,17 +1,71 @@
-# NSE Technical Dashboard
+# NSE and BSE Technical Dashboard
 
-A Chrome extension that takes a company name or NSE symbol and shows a dashboard of key technical indicators for companies listed on the NSE (National Stock Exchange of India).
+A Chrome extension (Manifest V3, version 1.3.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both.
 
 ## Features
-- Search by company name or NSE symbol (e.g. Infosys, TCS)
-- Indicators: SMA 20/50/200, EMA 12/26, RSI, MACD, Stochastic, ADX, Bollinger Bands, ATR, volatility, volume, returns
-- Price chart with volume and RSI panels
-- Clear error if the company is not listed on NSE
+
+### NSE and BSE support
+- Works for companies listed on NSE, on BSE, or on both.
+- When a company is listed on both exchanges, **NSE and BSE tabs** let you switch between them. Each tab shows that exchange's own prices and indicators.
+- The extension checks that the other listing really is the same company (the last closes must be close to each other) before it shows the tabs.
+- A company listed on only one exchange is labelled "Listed on NSE only" or "Listed on BSE only".
+
+### Search
+- Search by **company name** (Infosys, Reliance), **NSE symbol** (TCS, M&M) or **BSE code** (500325). An `NSE:` or `BSE:` prefix also works.
+- **Type-ahead suggestions** appear as you type, in both the popup and the dashboard. Each suggestion shows the company name, its symbol and NSE/BSE badges, with the matching text highlighted.
+- **Typo fallback**: if nothing matches, the search retries with the first part of what you typed and says "No exact match. Showing closest matches for ...".
+- **Keyboard controls**: Up and Down to move through suggestions, Enter to open one, Esc or Tab to close the list. Mouse and touch work too.
+- **Recent searches**: the last 8 companies you opened appear as chips in the popup, and in the dashboard's search box when it is focused and empty.
+- If a search matches several companies, the others appear as "Other matches" chips above the dashboard.
+- A clear error message if the company is not listed on NSE or BSE.
+
+### Indicators
+- **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).
+- **Trend**: SMA 20, 50 and 200, EMA 12 vs EMA 26, golden or death cross (50-day vs 200-day), ADX 14.
+- **Momentum**: RSI 14, MACD (12, 26, 9) and histogram, Stochastic %K 14, 10-day rate of change.
+- **Volatility**: Bollinger %B and band width, ATR 14, 60-day annualised volatility.
+- **Volume**: last session, 20-day and 50-day averages, and the 20-day vs 50-day trend.
+- **Returns**: 1 week, 1 month, 3 months, 6 months and 1 year.
+- An **overall signal** that tallies the bullish and bearish tags across the indicators.
+
+### Chart
+- Price chart with the close, 50-day and 200-day averages and Bollinger bands, plus volume and RSI panels.
+- Range buttons for 3 months, 6 months, 1 year and 2 years.
+- Hover over the chart to see the open, high, low, close, volume and RSI for any day.
+
+### Hover glossary
+- Every indicator, tag and chart legend item with a dotted underline explains itself in plain language: what it is and how to read it.
+- The explanation appears when you hover over the term, Tab to it, or tap it.
+
+### Right-click context menu
+- Select a company name on any web page, right-click and choose **NSE and BSE dashboard for "..."** to open its dashboard in a new tab.
 
 ## Install
-1. Open `chrome://extensions`
-2. Turn on Developer mode
-3. Click "Load unpacked" and select this folder
+1. Open `chrome://extensions`.
+2. Turn on Developer mode.
+3. Click "Load unpacked" and select the `nse-dashboard` folder in this repository.
+
+## How to use
+- Click the extension icon, type a company and pick a suggestion or press Open.
+- Or right-click selected text on any page.
+- The dashboard opens in a new tab, where you can search again.
+
+## Files
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Extension settings, permissions and version |
+| `popup.html`, `popup.js` | Toolbar popup with search and recent searches |
+| `dashboard.html`, `dashboard.js`, `dashboard.css` | The dashboard page, indicator calculations and chart |
+| `market.js` | Yahoo Finance access, NSE/BSE symbol helpers and search suggestions |
+| `suggest.js` | Type-ahead suggestion list with keyboard support |
+| `glossary.js` | Plain-language explanations for the hover glossary |
+| `background.js` | Right-click context menu |
 
 ## Data
-Yahoo Finance public endpoints (NSE symbols end in `.NS`). Data may be delayed. Not investment advice.
+- Prices come from Yahoo Finance public endpoints. NSE symbols end in `.NS` and BSE symbols end in `.BO`.
+- The extension loads two years of daily candles and calculates every indicator in your browser.
+- Data may be delayed.
+- Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`.
+
+## Disclaimer
+This tool is for learning and information only. It is not investment advice.
