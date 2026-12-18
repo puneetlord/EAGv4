@@ -22,12 +22,13 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 ### AI news banner (Assignment 2)
 - A news-channel style strip above the chart scrolls the stock's price and day change, then its latest news.
 - Real headlines from the last 14 days come from Google News RSS, with Bing News and Yahoo Finance as fallbacks.
+- **Company news only**: analyst and broker calls, target prices, upside or downside estimates and 'stocks to buy/watch' lists are dropped before the AI step (`isOpinion` in `news.js`), and the prompt tells the model to skip any that slip through. These are opinions about the share and could mislead an investor.
+- To check the streaming yourself: Chrome DevTools, Network tab, the `streamGenerateContent?alt=sse` request, EventStream tab.
 - Gemini reads the headlines and returns JSON that must follow a schema (`newsSchema.js`), one entry per story: `id`, `date`, `headline`, `sentiment` (Positive, Negative, Neutral), `impact` (High, Medium, Low), `summary` and `why_it_matters`.
 - The reply **streams**: each story joins the banner as soon as it is complete, before the rest has arrived.
 - **Every reply is validated**: JSON parse, required fields, enums, word limits, `id` must point at a real input headline and `date` must match it. A reply that fails is **retried once** with the error list. If the retry fails too, the banner falls back to the plain headlines.
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
-- **Show live AI stream** (button under the banner) opens a timed log of the request: each streamed chunk as it arrives, each story the moment it passes the checks, the validation result and any retry, plus the raw JSON growing on screen. It is off by default and remembers your choice. Chrome DevTools also shows the stream: Network tab, the `streamGenerateContent?alt=sse` request, EventStream tab.
 
 ### Indicators
 - **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).

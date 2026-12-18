@@ -15,6 +15,20 @@
   /* The date in India (UTC+5:30), as YYYY-MM-DD, since that is the market these headlines are about. */
   const istDate = (ms) => new Date(ms + 330 * 60000).toISOString().slice(0, 10);
 
+  /* Analyst and broker calls, target prices and stock-tip lists are opinions about the share, not news about the
+     company, and could mislead an investor, so they are dropped before the AI step. The prompt also tells the model
+     to skip any that slip through. */
+  const OPINION = new RegExp([
+    "\\b(buy|sell|hold|accumulate|reduce|add|neutral|overweight|underweight|outperform|underperform|equal[- ]weight)\\b[^.]{0,40}\\b(rating|call|recommendation|stance)",
+    "\\b(rating|call)s?\\b[^.]{0,30}\\b(buy|sell|hold|accumulate|outperform|underperform)\\b",
+    "\\b(target price|price target|\\btarget of|tp of|upgrades?|downgrades?|upgraded|downgraded|initiates coverage)\\b",
+    "\\b(analysts?|brokerages?|broking|research house|street)\\b",
+    "\\b(upside|downside) (of|potential|risk|seen|to)\\b|\\bsees? (upside|downside)\\b",
+    "\\bstocks? (to|you should) (buy|sell|watch|pick|bet on|add)\\b|\\b(top|stock) picks?\\b|\\bshould you (buy|sell|hold)\\b|\\bbuy or sell\\b|\\b(buy|sell)\\?",
+    "\\b(CLSA|Jefferies|Nomura|Macquarie|Bernstein|Motilal Oswal|Morgan Stanley|Goldman Sachs|JPMorgan|Citi|UBS|HSBC|Kotak Institutional|JM Financial|Nuvama|ICICI Securities|HDFC Securities|Emkay|Axis Securities|Prabhudas Lilladher|Anand Rathi|Sharekhan|InCred|Elara)\\b[^.]{0,40}\\b(says|sees|expects|rates|values|maintains|retains|initiates|upgrades|downgrades|bullish|bearish|target|buy|sell)\\b"
+  ].join("|"), "i");
+  const isOpinion = (title) => OPINION.test(title);
+
   /* "Reliance Industries Limited" -> "Reliance Industries" so the news search is not too narrow. */
   const cleanName = (n) => (n || "").replace(/\b(limited|ltd)\b\.?/gi, "").replace(/[.,]+$/g, "").replace(/\s+/g, " ").trim();
 
@@ -76,7 +90,7 @@
     }
     const cutoff = Date.now() - MAX_AGE_DAYS * 86400000, seen = new Set();
     const headlines = list
-      .filter((h) => h.time >= cutoff)
+      .filter((h) => h.time >= cutoff && !isOpinion(h.title))
       .sort((a, b) => b.time - a.time)
       .filter((h) => { const k = h.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
       .slice(0, MAX_HEADLINES)
@@ -84,7 +98,7 @@
     return { headlines, from };
   }
 
-  const api = { fetchHeadlines, cleanName, istDate };
+  const api = { fetchHeadlines, cleanName, istDate, isOpinion };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.News = api;
 })(typeof self !== "undefined" ? self : this);
