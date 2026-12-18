@@ -1,0 +1,26 @@
+{
+ "asOf": "2026-11",
+ "months": [
+  "2026-11",
+  "2026-10"
+ ],
+ "fundHouses": [
+  "Aditya Birla Sun Life Mutual Fund",
+  "Angel One Mutual Fund",
+  "DSP Mutual Fund",
+  "Groww Mutual Fund",
+  "HDFC Mutual Fund",
+  "Helios Mutual Fund",
+  "Mirae Asset Mutual Fund",
+  "Motilal Oswal Mutual Fund",
+  "Nippon India Mutual Fund",
+  "PPFAS Mutual Fund",
+  "SBI Mutual Fund",
+  "Samco Mutual Fund",
+  "Shriram Mutual Fund",
+  "Tata Mutual Fund",
+  "Union Mutual Fund"
+ ],
+ "stocks": 1209,
+ "built": "2026-12-18T09:30:05.627Z"
+}

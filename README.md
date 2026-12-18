@@ -33,7 +33,23 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 ### MF Holdings tab
 - A third tab beside NSE and BSE answers one question for investors: are mutual funds buying or selling this stock?
 - It shows a selling-to-buying gauge (last month's net flow as a share of what funds hold), a one-line plain-English summary, MF ownership %, net MF flow, fund houses buying vs selling, how many schemes and fund houses hold the stock, the biggest buyer and seller, new entries and full exits, the strongest-conviction schemes, the top 5 fund houses by stake and a 6-month net flow strip.
-- **Data is sample only for now.** There is no free per-stock feed: the source data is each fund house's monthly portfolio disclosure (linked from AMFI) and the quarterly shareholding pattern on NSE and BSE. `mf-data.js` holds hand-collected November 2026 figures for City Union Bank, marked SAMPLE DATA in the tab. Other stocks show a "no data yet" note with a button to preview the layout on the sample.
+- **Real data from a monthly job** (`mf-pipeline/`, below). The tab reads `nse-dashboard/mf/<SYMBOL>.json`. A badge says how many fund houses are tracked; hover it for the list. Fund houses whose files the job cannot collect are not counted, so totals are lower than the industry's. Without built data the tab falls back to the hand-typed City Union Bank sample in `mf-data.js`, marked SAMPLE DATA.
+
+### Monthly MF data job (`mf-pipeline/`)
+There is no free per-stock API for mutual fund holdings, so this job builds the data from the fund houses' own monthly portfolio files. Run it once a month after the 10th, when the previous month's files are out:
+
+```
+cd mf-pipeline
+npm install
+node run.js            # latest published month (or: node run.js 2026-11)
+```
+
+1. **Download** (`download.js`, `sources.js`): opens each fund house's portfolio page (as listed on AMFI's portfolio-disclosure page) in your installed Chrome, finds the Excel or zip file for the month and saves it to `raw/<YYYY-MM>/<fund house>/`. Set `CHROME_PATH` if Chrome is not in the usual place. If the month before has no stored data, it is downloaded too.
+2. **Read** (`parse.js`): one generic reader for every layout. In each sheet it finds the header row with an ISIN column, then the quantity, market value and % of NAV columns by their names, and keeps Indian equity shares (ISIN `INE....01...`).
+3. **Add up** (`build.js`): totals per stock, per fund house and per scheme, saved as `data/<YYYY-MM>.json.gz` (kept in git so next month can be compared).
+4. **Compare and write**: against earlier months it works out net buying or selling in rupees, fund houses buying vs selling (a change of more than 1% of their shares), the top buyer and seller, schemes that entered or exited, and up to 12 months of net flows. Stocks are matched to NSE symbols with NSE's equity list (ISIN to symbol). Output: `nse-dashboard/mf/<SYMBOL>.json` and `mf/index.json`.
+
+Fund houses the downloader cannot reach (their sites need clicks or block scripts; at the time of writing ICICI Prudential, Kotak, Axis, UTI, Bandhan, Edelweiss, Canara Robeco, Franklin Templeton, HSBC, Invesco, Sundaram, Quant and some smaller ones) can be added by hand: save their monthly portfolio file in `raw/<YYYY-MM>/manual/<Fund house name>/` and run `node run.js <YYYY-MM> --no-download`. No LLM is used: it is fixed-rule data processing. MF ownership as a % of the company is not shown for real data, because it needs the company's share count, which these files don't carry.
 
 ### Company logo
 - The price card shows the company's logo: the logo file on its Wikidata entry, else its website's icon (via Google's favicon service), else its initials on a coloured tile. Results are cached for 30 days.
@@ -94,7 +110,9 @@ Reload the extension in `chrome://extensions` after changing it.
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
 | `llm.js` | Reads `.env`, streams from Gemini, validates and retries once |
 | `ticker.js` | The scrolling news banner |
-| `mf.js`, `mf-data.js` | The MF Holdings tab and its (sample) data |
+| `mf.js`, `mf-data.js` | The MF Holdings tab and its fallback sample data |
+| `mf/` | Per-stock MF data written by the monthly job |
+| `mf-pipeline/` (repo root) | The monthly MF data job: download, read, add up, compare |
 | `logo.js` | Company logo lookup with initials fallback |
 | `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
 

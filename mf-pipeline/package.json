@@ -1,0 +1,13 @@
+{
+  "name": "mf-pipeline",
+  "private": true,
+  "description": "Monthly job: downloads fund houses' portfolio files, aggregates mutual fund holdings per stock and writes the data the MF Holdings tab reads.",
+  "scripts": {
+    "monthly": "node run.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.18",
+    "playwright-core": "^1.66.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

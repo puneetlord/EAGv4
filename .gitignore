@@ -5,3 +5,7 @@ node_modules/
 .env
 .vscode/
 .idea/
+
+# MF pipeline: downloaded portfolio files and run logs stay local
+mf-pipeline/raw/
+mf-pipeline/run-log.txt
