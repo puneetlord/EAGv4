@@ -100,20 +100,23 @@
   }
 
   /* The full job: stream, show valid items as they arrive, validate the whole reply, retry once.
-     opts: { apiKey, model, company, symbol, headlines, onItem(item, attempt), onAttempt(attempt, errors), signal }
+     opts: { apiKey, model, company, symbol, headlines, onItem(item, attempt), onAttempt(attempt, errors),
+             onChunk({ attempt, n, ms, text }), onAttemptDone(record), signal }
      Returns { ok, items, attempts: [{ jsonOk, ok, errors, ms, firstTokenMs, usage, cost }], model } */
   async function analyseNews(opts) {
-    const { apiKey, company, symbol, headlines, onItem, onAttempt, signal } = opts;
+    const { apiKey, company, symbol, headlines, onItem, onAttempt, onChunk, onAttemptDone, signal } = opts;
     const model = opts.model || DEFAULT_MODEL;
     const base = Schema.buildPrompt(company, symbol, headlines);
     const attempts = [];
     let prompt = base;
     for (let attempt = 1; attempt <= 2; attempt++) {
       if (onAttempt) onAttempt(attempt, attempt > 1 ? attempts[0].errors : null);
-      let shown = 0;
+      let shown = 0, chunks = 0;
+      const t0 = Date.now();
       const res = await streamGemini({
         apiKey, model, prompt, schema: Schema.RESPONSE_SCHEMA, signal,
         onText: (t) => {
+          if (onChunk) onChunk({ attempt, n: ++chunks, ms: Date.now() - t0, text: t });
           const done = Schema.completeItems(t);
           for (; shown < done.length; shown++) {
             const it = done[shown];
@@ -122,7 +125,8 @@
         }
       });
       const v = Schema.validateReply(res.text, headlines);
-      attempts.push({ attempt, jsonOk: v.jsonOk, ok: v.ok, errors: v.errors, ms: res.ms, firstTokenMs: res.firstTokenMs, usage: res.usage, cost: costOf(model, res.usage), raw: res.text });
+      attempts.push({ attempt, jsonOk: v.jsonOk, ok: v.ok, errors: v.errors, ms: res.ms, firstTokenMs: res.firstTokenMs, chunks, usage: res.usage, cost: costOf(model, res.usage), raw: res.text });
+      if (onAttemptDone) onAttemptDone(attempts[attempts.length - 1]);
       if (v.ok) return { ok: true, items: v.value.items, attempts, model };
       prompt = Schema.buildRetryPrompt(base, res.text, v.errors);
     }

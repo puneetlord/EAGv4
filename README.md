@@ -27,6 +27,7 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - **Every reply is validated**: JSON parse, required fields, enums, word limits, `id` must point at a real input headline and `date` must match it. A reply that fails is **retried once** with the error list. If the retry fails too, the banner falls back to the plain headlines.
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
+- **Show live AI stream** (button under the banner) opens a timed log of the request: each streamed chunk as it arrives, each story the moment it passes the checks, the validation result and any retry, plus the raw JSON growing on screen. It is off by default and remembers your choice. Chrome DevTools also shows the stream: Network tab, the `streamGenerateContent?alt=sse` request, EventStream tab.
 
 ### Indicators
 - **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).

@@ -151,8 +151,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 8px; }
 .nt-sum { color: var(--muted); max-width: 60ch; overflow: hidden; text-overflow: ellipsis; }
 .nt-src { color: var(--muted); font-size: 12px; font-style: italic; }
 .nt-item.raw .nt-sum { display: none; }
-.news-foot { display: flex; gap: 14px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.news-foot { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12.5px; }
 .news-status { color: var(--muted); }
+.news-status:empty { display: none; }
 .news-status.busy::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) { .news-status.busy::before { animation: news-blink .8s steps(2, start) infinite; } }
 .news-status.warn { color: var(--flat); } .news-status.ok { color: var(--up); }
@@ -170,3 +171,17 @@ main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 8px; }
 a.nl-head:hover, a.nl-head:focus-visible { text-decoration: underline; }
 .nl-item p { margin: 2px 0; font-size: 13px; }
 .nl-why { color: var(--muted); }
+
+/* live AI stream panel: proof that the reply streams, chunk by chunk */
+.news-dbg-btn { margin-left: auto; order: 2; background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 2px 10px; font-size: 12px; }
+.news-dbg-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--ink); }
+.news-list { order: 1; }
+.news-dbg { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .news-dbg { grid-template-columns: 1fr; } }
+.news-log { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; font-size: 12.5px; }
+.news-log li { display: flex; gap: 10px; padding: 2px 0; }
+.news-log .lg-t { flex: none; width: 52px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.news-log li.chunk { color: var(--muted); }
+.news-log li.good { color: var(--up); } .news-log li.bad { color: var(--down); }
+.news-raw-h { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.news-raw { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.45 Consolas, "SF Mono", monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
