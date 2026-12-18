@@ -5,7 +5,7 @@
 
    node bench/run_bench.js                      # both default models, reuses bench/tasks.json if present
    node bench/run_bench.js --refresh            # fetch fresh headlines first
-   node bench/run_bench.js --report             # rebuild results.md from results.json
+   node bench/run_bench.js --report             # rebuild results.md and results.csv from results.json
    node bench/run_bench.js gemini-3.5-flash-lite gemini-3.1-flash-lite
 
    Every model sees the same saved headlines, so the comparison is fair. */
@@ -121,6 +121,22 @@ function table(sums, tasks) {
   return lines.join("\n");
 }
 
+/* Same numbers as the table, one row per model, for spreadsheets. */
+function csv(sums) {
+  const q = (v) => (/[",\n]/.test(String(v)) ? "\"" + String(v).replace(/"/g, "\"\"") + "\"" : String(v));
+  const rows = [["model", "tasks", "success", "success_rate_pct", "valid_json_first_try_pct", "schema_valid_first_try_pct", "retries_used", "api_errors",
+    "avg_time_to_first_item_s", "avg_total_latency_s", "tokens_in", "tokens_out", "cost_free_tier_usd", "cost_paid_list_price_total_usd", "cost_paid_list_price_per_task_usd"]];
+  for (const s of sums) {
+    const p = (n) => Math.round((n / s.tasks) * 100);
+    rows.push([s.model, s.tasks, s.success, p(s.success), p(s.firstJson), p(s.firstValid), s.retries, s.apiErrors,
+      s.firstItemMs == null ? "" : (s.firstItemMs / 1000).toFixed(2), (s.totalMs / 1000).toFixed(2), s.inTok, s.outTok, "0",
+      s.price ? s.cost.toFixed(5) : "", s.price ? (s.cost / s.tasks).toFixed(6) : ""]);
+  }
+  return rows.map((r) => r.map(q).join(",")).join("\n") + "\n";
+}
+
+if (require.main !== module) { module.exports = { summarise, table, csv }; return; }
+
 (async () => {
   const args = process.argv.slice(2);
   const refresh = args.includes("--refresh");
@@ -128,7 +144,8 @@ function table(sums, tasks) {
     const saved = JSON.parse(fs.readFileSync(path.join(__dirname, "results.json"), "utf8"));
     const sums = Object.entries(saved.runs).map(([m, rows]) => summarise(m, rows));
     fs.writeFileSync(path.join(__dirname, "results.md"), table(sums, await loadTasks(false)));
-    return console.log("results.md rebuilt");
+    fs.writeFileSync(path.join(__dirname, "results.csv"), csv(sums));
+    return console.log("results.md and results.csv rebuilt");
   }
   const models = args.filter((a) => !a.startsWith("--"));
   const env = await LLM.loadEnv();
@@ -147,5 +164,6 @@ function table(sums, tasks) {
   }
   fs.writeFileSync(path.join(__dirname, "results.json"), JSON.stringify({ summary: sums, runs: all }, null, 2));
   fs.writeFileSync(path.join(__dirname, "results.md"), table(sums, tasks));
+  fs.writeFileSync(path.join(__dirname, "results.csv"), csv(sums));
   console.log("\n" + table(sums, tasks));
 })().catch((e) => { console.error(e.message); process.exit(1); });

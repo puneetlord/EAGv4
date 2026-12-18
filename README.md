@@ -89,7 +89,25 @@ Reload the extension in `chrome://extensions` after changing it.
 | `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
 
 ## Results (two models)
-`node bench/run_bench.js` runs 10 NSE companies through two Gemini models with the same saved headlines. Latest results are in [bench/results.md](bench/results.md).
+`node bench/run_bench.js` runs a baseline task set of 10 NSE companies (RELIANCE, TCS, HDFCBANK, INFY, ICICIBANK, TMPV, ADANIENT, ETERNAL, ITC, PAYTM) through two Gemini models. Both models get the same saved headlines. Each reply must pass the schema checks, and a failed reply is retried once with the errors.
+
+**First run** (2026-12-18 07:13 UTC). It shows the retry at work: gemini-3.5-flash-lite returned broken JSON twice, and both were fixed by the one retry. Files: [bench/results_first_run.csv](bench/results_first_run.csv), [bench/results_first_run.md](bench/results_first_run.md).
+
+| Model | Success | Valid JSON, first try | Retries used | Avg time to first item | Avg total latency | Cost per task at paid list price |
+|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | 10/10 (100%) | 80% | 2 | 2.55 s | 3.79 s | $0.0017 |
+| gemini-3.1-flash-lite | 10/10 (100%) | 100% | 0 | 2.62 s | 4.22 s | $0.0014 |
+
+**Latest run** (2026-12-18 07:30 UTC, company news only). Files: [bench/results.csv](bench/results.csv), [bench/results.md](bench/results.md).
+
+| Model | Success | Valid JSON, first try | Retries used | Avg time to first item | Avg total latency | Cost per task at paid list price |
+|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | 10/10 (100%) | 100% | 0 | 1.15 s | 1.60 s | $0.0010 |
+| gemini-3.1-flash-lite | 10/10 (100%) | 100% | 0 | 1.17 s | 1.89 s | $0.0010 |
+
+Cost on the free tier is $0. The paid figures use list prices per 1M tokens (gemini-3.5-flash-lite $0.30 in / $2.50 out, gemini-3.1-flash-lite $0.25 in / $1.50 out); check [Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing) for current prices. Full per-company runs are in `bench/results.json`.
+
+Demo video: _add the YouTube link here_.
 
 ## Data
 - Prices come from Yahoo Finance public endpoints. NSE symbols end in `.NS` and BSE symbols end in `.BO`.
