@@ -1,6 +1,6 @@
 # Case: Reliance Industries (RELIANCE.NS), 2026-11-02
 
-Model: gemini-3.5-flash-lite. Started: 2026-12-24T16:26:29.263Z. Tools used: `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day`, `close_case`.
+Model: gemini-3.5-flash-lite. Started: 2026-12-24T16:44:37.709Z. Tools the agent chose: `search_news_near_day`, `close_case`.
 
 Every query below carries the whole conversation before it.
 
@@ -8,14 +8,11 @@ Every query below carries the whole conversation before it.
 
 ```text
 You are the Chart Detective. You work out why an Indian stock's price moved on one trading day, using only your tools.
-Call one tool at a time and let each result decide the next step:
-- First measure the day, then compare it with the market and the sector.
-- company_specific pattern: search company news. sector_wide: search sector news. market_wide: search market news. For a large move that is also bigger than its index, check company news too.
-- If the headlines don't explain the move, try one more search with another scope, keywords or a wider window. Then close the case.
-- If the move was no bigger than the stock's typical daily move, one company news search is enough.
-- If a tool returns an error, read try_next and adjust.
+Each case opens with clues that are already measured: E1, what the stock did that day, and E2, what the market and its sector did.
+Decide for yourself what is still unknown, and call the one tool whose answer would most change your verdict. Cases differ: some can be closed from the clues alone, others need several checks. A move that is ordinary for the stock needs no news to explain it. Don't make a call whose answer you don't need, and stop when the evidence is strong enough.
+If a tool returns an error, read try_next and adjust.
 Rules:
-- Never use your own memory for prices, dates or news. Every number and claim must come from a tool result.
+- Never use your own memory for prices, dates or news. Every number and claim must come from the clues or a tool result. You may use your own knowledge to choose rivals and search words.
 - A headline fits only if it is about something that happened by that day and points the same way as the price. A headline that only reports the price move is not a reason.
 - Timing is not proof. Say the news coincided with the move, never that it caused it.
 - 'No clear reason found' is a good answer when the evidence is weak.
@@ -27,93 +24,59 @@ Rules:
 
 Case: why did Reliance Industries (RELIANCE.NS) move the way it did on 2026-11-02?
 
-### LLM response 1: call `get_day_facts`
+Clues collected by the plugin's own code, before the agent starts:
 
 ```json
 {
-  "date": "2026-11-02",
-  "symbol": "RELIANCE.NS",
-  "reason": "Measure Reliance Industries' price move on 2026-11-02."
-}
-```
-
-### Tool result
-
-```json
-{
-  "ok": true,
-  "evidence_id": "E1",
-  "symbol": "RELIANCE.NS",
-  "company": "Reliance Industries Limited",
-  "date": "2026-11-02",
-  "previous_session": "2026-10-30",
-  "change_pct": 11.6,
-  "previous_close": 1164.9,
-  "close": 1300,
-  "opening_gap_pct": 5.43,
-  "typical_daily_move_pct": 1.06,
-  "times_typical": 10.89,
-  "volume_vs_average": 5.83,
-  "corporate_action": null
-}
-```
-
-Tokens: 1553 in, 118 out.
-
-## Query 2
-
-The conversation so far: 3 messages, ending with the last tool result.
-
-### LLM response 2: call `compare_day_with_benchmarks`
-
-```json
-{
-  "date": "2026-11-02",
-  "symbol": "RELIANCE.NS",
-  "reason": "Compare Reliance's move with market and sector indices."
-}
-```
-
-### Tool result
-
-```json
-{
-  "ok": true,
-  "evidence_id": "E2",
-  "symbol": "RELIANCE.NS",
-  "date": "2026-11-02",
-  "stock_change_pct": 11.6,
-  "market": {
-    "name": "Nifty 50",
-    "change_pct": 1.68,
-    "difference_points": 9.92,
-    "comparison": "Rose 9.92 points more than Nifty 50"
+  "day_facts": {
+    "ok": true,
+    "evidence_id": "E1",
+    "symbol": "RELIANCE.NS",
+    "company": "Reliance Industries Limited",
+    "date": "2026-11-02",
+    "previous_session": "2026-10-30",
+    "change_pct": 11.6,
+    "previous_close": 1164.9,
+    "close": 1300,
+    "opening_gap_pct": 5.43,
+    "typical_daily_move_pct": 1.06,
+    "times_typical": 10.89,
+    "size": "unusual for this stock",
+    "volume_vs_average": 5.83,
+    "corporate_action": null
   },
-  "sector": {
-    "name": "Nifty Energy",
-    "change_pct": 3.92,
-    "difference_points": 7.68,
-    "comparison": "Rose 7.68 points more than Nifty Energy"
-  },
-  "pattern": "company_specific",
-  "pattern_meaning": "Neither the market nor the sector explains most of the move."
+  "benchmark_comparison": {
+    "ok": true,
+    "evidence_id": "E2",
+    "symbol": "RELIANCE.NS",
+    "date": "2026-11-02",
+    "stock_change_pct": 11.6,
+    "market": {
+      "name": "Nifty 50",
+      "change_pct": 1.68,
+      "difference_points": 9.92,
+      "comparison": "Rose 9.92 points more than Nifty 50"
+    },
+    "sector": {
+      "name": "Nifty Energy",
+      "change_pct": 3.92,
+      "difference_points": 7.68,
+      "comparison": "Rose 7.68 points more than Nifty Energy"
+    },
+    "pattern": "company_specific",
+    "pattern_meaning": "Neither the market nor the sector explains most of the move."
+  }
 }
 ```
 
-Tokens: 1816 in, 111 out.
-
-## Query 3
-
-The conversation so far: 5 messages, ending with the last tool result.
-
-### LLM response 3: call `search_news_near_day`
+### LLM response 1: call `search_news_near_day`
 
 ```json
 {
-  "reason": "Search company news for Reliance Industries around 2026-11-02.",
   "scope": "company",
-  "symbol": "RELIANCE.NS",
-  "date": "2026-11-02"
+  "days_after": 1,
+  "reason": "Search for news about Reliance Industries around November 2, 2026 to explain the 11.6% jump.",
+  "days_before": 2
 }
 ```
 
@@ -123,7 +86,7 @@ The conversation so far: 5 messages, ending with the last tool result.
 {
   "ok": true,
   "scope": "company",
-  "from": "2026-10-30",
+  "from": "2026-10-31",
   "to": "2026-11-03",
   "left_out_analyst_opinions": 23,
   "headlines": [
@@ -142,14 +105,14 @@ The conversation so far: 5 messages, ending with the last tool result.
     {
       "id": "N3",
       "date": "2026-11-02",
-      "title": "Reliance Industries m-cap tops Rs 17.5 lakh crore, shares surge nearly 12% after Q2 results; biggest gain...",
-      "source": "Moneycontrol.com"
+      "title": "Reliance Industries shares flying! Massive Monday jump for RIL stock - 6% surge strong Q2 results | Book profit or wait?",
+      "source": "Livemint"
     },
     {
       "id": "N4",
       "date": "2026-11-02",
-      "title": "Reliance Industries shares flying! Massive Monday jump for RIL stock - 6% surge strong Q2 results | Book profit or wait?",
-      "source": "Livemint"
+      "title": "Reliance Industries m-cap tops Rs 17.5 lakh crore, shares surge nearly 12% after Q2 results; biggest gain...",
+      "source": "Moneycontrol.com"
     },
     {
       "id": "N5",
@@ -190,48 +153,54 @@ The conversation so far: 5 messages, ending with the last tool result.
     {
       "id": "N11",
       "date": "2026-11-02",
-      "title": "Reliance Industries Share Price Jumps Over 6%: Top 5 Reasons Behind Its Sharpest Single-Day Rally in Over 2 Years",
-      "source": "Dalal Street Investment Journal"
+      "title": "Massive surge! Reliance Industries shares up 12% after Q2; add ₹2 lakh cr in mcap — when did RIL last rally this much?",
+      "source": "Livemint"
     },
     {
       "id": "N12",
       "date": "2026-11-02",
-      "title": "Massive surge! Reliance Industries shares up 12% after Q2; add ₹2 lakh cr in mcap — when did RIL last rally this much?",
-      "source": "Livemint"
+      "title": "Reliance Industries eyes growth boost from O2C, retail and Jio businesses",
+      "source": "The Economic Times"
     }
   ]
 }
 ```
 
-Tokens: 2110 in, 100 out.
+Tokens: 1772 in, 279 out.
 
-## Query 4
+## Query 2
 
-The conversation so far: 7 messages, ending with the last tool result.
+The conversation so far: 3 messages, ending with the last tool result.
 
-### LLM response 4: call `close_case`
+### LLM response 2: call `close_case`
 
 ```json
 {
-  "verdict": "Reliance Industries shares surged 11.6% on November 2, 2026, alongside news reports of strong Q2 results.",
-  "confidence": "High",
-  "reason": "Close case with high confidence based on company news regarding Q2 results.",
   "cause": "company_news",
+  "verdict": "Reliance Industries shares surged 11.6% on November 2, 2026, coinciding with strong Q2 results and record earnings.",
+  "reason": "File the final verdict explaining the 11.6% jump in Reliance Industries due to Q2 earnings results.",
   "evidence": [
     {
+      "fact": "Reliance Industries shares rose 11.6% on November 2, 2026.",
       "sources": [
         "E1"
-      ],
-      "fact": "Reliance Industries shares surged 11.6% on 2026-11-02 on heavy volume."
+      ]
     },
     {
-      "fact": "News reports noted that the shares jumped after strong or record Q2 results.",
       "sources": [
-        "N3",
+        "N4"
+      ],
+      "fact": "Reliance Industries shares surged nearly 12% after Q2 results."
+    },
+    {
+      "fact": "Reliance Industries shares jumped following record Q2 results.",
+      "sources": [
         "N9"
       ]
     }
-  ]
+  ],
+  "confidence": "High",
+  "news_direction": "good"
 }
 ```
 
@@ -243,19 +212,24 @@ The conversation so far: 7 messages, ending with the last tool result.
   "closed": true,
   "verdict": {
     "cause": "company_news",
-    "verdict": "Reliance Industries shares surged 11.6% on November 2, 2026, alongside news reports of strong Q2 results.",
+    "verdict": "Reliance Industries shares surged 11.6% on November 2, 2026, coinciding with strong Q2 results and record earnings.",
     "confidence": "High",
     "evidence": [
       {
-        "fact": "Reliance Industries shares surged 11.6% on 2026-11-02 on heavy volume.",
+        "fact": "Reliance Industries shares rose 11.6% on November 2, 2026.",
         "sources": [
           "E1"
         ]
       },
       {
-        "fact": "News reports noted that the shares jumped after strong or record Q2 results.",
+        "fact": "Reliance Industries shares surged nearly 12% after Q2 results.",
         "sources": [
-          "N3",
+          "N4"
+        ]
+      },
+      {
+        "fact": "Reliance Industries shares jumped following record Q2 results.",
+        "sources": [
           "N9"
         ]
       }
@@ -264,13 +238,14 @@ The conversation so far: 7 messages, ending with the last tool result.
 }
 ```
 
-Tokens: 2981 in, 190 out.
+Tokens: 2807 in, 372 out.
 
 ## Final result
 
-**Reliance Industries shares surged 11.6% on November 2, 2026, alongside news reports of strong Q2 results.**
+**Reliance Industries shares surged 11.6% on November 2, 2026, coinciding with strong Q2 results and record earnings.**
 
 Cause: company_news. Confidence: High.
 
-- Reliance Industries shares surged 11.6% on 2026-11-02 on heavy volume. (E1)
-- News reports noted that the shares jumped after strong or record Q2 results. (N3, N9)
+- Reliance Industries shares rose 11.6% on November 2, 2026. (E1)
+- Reliance Industries shares surged nearly 12% after Q2 results. (N4)
+- Reliance Industries shares jumped following record Q2 results. (N9)

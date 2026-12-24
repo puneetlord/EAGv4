@@ -31,38 +31,43 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
 ### Chart Detective, the AI agent (Assignment 3)
-Click any day on the price chart, or one of the "big move" buttons under it. A case file opens below the chart and an agent works out why the price moved that day, one step at a time.
+Click any day on the price chart, or one of the "big move" buttons under it. A case file opens below the chart and an agent works out why the price moved that day.
 
-- **The loop** (`detectiveAgent.js`): each query sends Gemini the whole conversation so far. Gemini picks the next tool, the plugin runs it, and the result joins the conversation. It ends when a verdict is accepted, or after 9 rounds.
+- **Clues first, in plain code**: every case needs the day's price facts and the market and sector comparison, so the plugin measures those itself and hands them to the agent. No LLM is needed for that.
+- **Then the agent decides** (`detectiveAgent.js`): each query sends Gemini the whole conversation so far. Gemini chooses the next tool, or closes the case. The plugin runs the tool and the result joins the conversation. It ends when a verdict is accepted, or after 10 rounds. The instructions give no fixed order.
 - **Plain view by default**: customers see short progress lines, the headlines found and the verdict, with no tool names or raw data.
 - **The full reasoning chain**: turn on **Show agent steps** in the case file. Every step then also shows why the agent took it, the tool it called, the result, and any error it had to recover from, and "Download log" saves the full conversation. The switch remembers its setting.
-- **The verdict** has a cause, a confidence level and evidence. Each fact links to the headline or tool result behind it.
+- **The verdict** has a cause, a confidence level and evidence, with links to the headlines behind it.
 
-| Tool | What it does |
+| Tool the agent can choose | What it does |
 | --- | --- |
-| `get_day_facts` | The day's price change, how unusual it is for this stock, volume against average, and any dividend or split |
-| `compare_day_with_benchmarks` | The same day for the market and sector index, and whether the move was market-wide, sector-wide or specific to the company |
-| `search_news_near_day` | Real headlines around that date about the company, its sector or the market |
+| `search_news_near_day` | Real headlines around that date about the company, its sector or the market, with optional extra keywords and a wider window |
+| `check_peers` | The same day's move for rivals the agent names, to see whether they moved too |
+| `find_similar_days` | Earlier days when the stock made a similar move, and what the price did over the next 5 sessions |
 | `close_case` | Checks the verdict against the evidence, then ends the case |
 
-**Why an LLM can't do this alone**: it would invent the prices, dates and headlines. `close_case` sends a verdict back if it quotes a percentage or multiple that is in no tool result, cites a source that doesn't exist, claims that news *caused* the move, or is more confident than its evidence allows.
+**Why an LLM can't do this alone**: it would invent the prices, dates and headlines. `close_case` sends a verdict back if it quotes a percentage or multiple that is in no tool result, cites a source that doesn't exist, claims that news *caused* the move, explains a fall with good news, or is more confident than its evidence allows.
 
 **Errors say what to try next**, for example "No company headlines between 2026-11-13 and 2026-11-17. Widen the search once with days_before 5, or try scope sector or market."
 
 #### Examples and the tools used
 Full logs, with every query, tool call and result, are in [`logs/`](logs/).
 
-| Case | Move | Tools used, in order | Verdict |
+| Case | Move | Tools the agent chose, in order | Verdict |
 | --- | --- | --- | --- |
-| [TCS, 3 Jun 2026 (NSE)](logs/TCS_NS_2026-06-03.md) | -8.39% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (sector), `close_case` (sent back: CAUSE_CLAIMED), `close_case` | Moved with its sector, high confidence |
-| [Tata Steel, 23 Nov 2026 (NSE)](logs/TATASTEEL_NS_2026-11-23.md) | -8.43% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `close_case` | Company news, high confidence |
-| [Reliance, 2 Nov 2026 (NSE)](logs/RELIANCE_NS_2026-11-02.md) | +11.60% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `close_case` | Company news, high confidence |
-| [Eicher Motors, 8 Apr 2026 (NSE)](logs/EICHERMOT_NS_2026-04-08.md) | +7.96% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (sector), `search_news_near_day` (company), `close_case` | Moved with its sector, high confidence |
-| [TCS, 8 Dec 2026 (BSE)](logs/TCS_BO_2026-12-08.md) | +0.25% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (sector), `close_case` (sent back: ORDINARY_DAY), `close_case` | An ordinary day, high confidence |
-| [ZF Commercial Vehicle, 16 Nov 2026 (NSE)](logs/ZFCVINDIA_NS_2026-11-16.md) | -5.35% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (sector), `close_case` (sent back: NO_HEADLINE), `close_case` | Company news, medium confidence |
-| [Honeywell Automation, 16 Apr 2026 (NSE)](logs/HONAUT_NS_2026-04-16.md) | +4.39% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (market), `close_case` | No clear reason found, low confidence |
+| [TCS, 8 Dec 2026 (BSE)](logs/TCS_BO_2026-12-08.md) | +0.25% | `close_case` | An ordinary day, high confidence |
+| [Tata Steel, 23 Nov 2026](logs/TATASTEEL_NS_2026-11-23.md) | -8.43% | `search_news_near_day` (company), `close_case` sent back: NO_HEADLINE, `close_case` | Company news, high confidence |
+| [Reliance, 2 Nov 2026](logs/RELIANCE_NS_2026-11-02.md) | +11.60% | `search_news_near_day` (company), `close_case` | Company news, high confidence |
+| [TCS, 3 Jun 2026](logs/TCS_NS_2026-06-03.md) | -8.39% | `search_news_near_day` (sector), `close_case` | Moved with its sector, high confidence |
+| [Eicher Motors, 8 Apr 2026](logs/EICHERMOT_NS_2026-04-08.md) | +7.96% | `search_news_near_day` (company), `search_news_near_day` (sector), `close_case` | Moved with its sector, high confidence |
+| [UltraTech Cement, 9 Mar 2026](logs/ULTRACEMCO_NS_2026-03-09.md) | -5.08% | `search_news_near_day` (company), `search_news_near_day` (sector) sent back: NO_SECTOR, `search_news_near_day` (market), `close_case` sent back: NO_HEADLINE, `close_case` sent back: SHARED_MOVE_NOT_RULED_OUT, `check_peers`, `close_case` | Moved with its sector, high confidence |
+| [Hindustan Aeronautics, 28 Jan 2026](logs/HAL_NS_2026-01-28.md) | +6.34% | `search_news_near_day` (company), `close_case` sent back: SHARED_MOVE_NOT_RULED_OUT, `check_peers`, `search_news_near_day` (sector) sent back: NO_SECTOR, `close_case` sent back: SHARED_MOVE_NOT_RULED_OUT, `close_case` | Moved with its sector, high confidence |
+| [ZF Commercial Vehicle, 16 Nov 2026](logs/ZFCVINDIA_NS_2026-11-16.md) | -5.35% | `search_news_near_day` (company), `search_news_near_day` (sector), `search_news_near_day` (company) sent back: NO_NEWS_FOUND, `find_similar_days`, `close_case` | No clear reason found, low confidence |
+| [Honeywell Automation, 16 Apr 2026](logs/HONAUT_NS_2026-04-16.md) | +4.39% | `search_news_near_day` (company), `check_peers`, `search_news_near_day` (sector) sent back: NO_SECTOR, `search_news_near_day` (market) sent back: NO_NEWS_FOUND, `find_similar_days`, `close_case` | No clear reason found, low confidence |
 
-**Limits**: headlines show what happened around the same time, not proof of cause. The checks cover numbers, sources and wording, not whether the news really fits: in the ZF example the agent links a fall to results that were good, so read the headlines yourself. Analyst ratings and price targets are left out, as in the news banner. The company, sector or market split is a rule of thumb: an index "explains" a move if it went the same way by at least half as much. Prices go back two years. On Gemini's free tier, several investigations in a row can hit the per-minute limit; the agent then waits and carries on.
+The paths differ because the evidence does: an ordinary day needs no search, a clear news day needs one, and an unclear day needs several checks. Most cases still begin with company news, and `check_peers` is sometimes used only after `close_case` asks for stronger evidence.
+
+**Limits**: headlines show what happened around the same time, not proof of cause. The checks cover numbers, sources and wording, not whether the news really fits, so read the headlines yourself. The agent is an LLM, so a second run of the same case can take a different path. Analyst ratings and price targets are left out, as in the news banner. The company, sector or market split is a rule of thumb: an index "explains" a move if it went the same way by at least half as much. Prices go back two years. On Gemini's free tier, several investigations in a row can hit the per-minute limit; the agent then waits and carries on.
 
 To run a case without the browser: `node tests/detective.live.js TCS.NS 2026-06-03 "Tata Consultancy Services"`. It also saves the log. Offline tests: `node --test tests/detective.test.js`.
 
@@ -136,7 +141,7 @@ Reload the extension in `chrome://extensions` after changing it.
 | `capList.js` | Large, mid and small cap tickers from AMFI, generated by `tools/build_cap_list.py` |
 | `compareTool.js` | The `compare_with_benchmarks` agent tool: schema, calculation and errors |
 | `compareCard.js` | The dashboard card that shows the comparison |
-| `detectiveTools.js` | The Chart Detective's four tools: schemas, calculations, checks and errors |
+| `detectiveTools.js` | The Chart Detective's opening clues and four tools: schemas, calculations, checks and errors |
 | `detectiveAgent.js` | The agent loop, its instructions and the log |
 | `detectiveCard.js` | The case file on the dashboard |
 | `suggest.js` | Type-ahead suggestion list with keyboard support |

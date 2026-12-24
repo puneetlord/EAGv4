@@ -99,10 +99,11 @@
 
   /* One agent turn: the model must answer with a tool call. Waits and retries twice when Gemini is busy or the
      free tier's per-minute limit is reached. onWait(seconds) runs before each wait. Returns { content, usage }. */
-  async function generateWithTools({ apiKey, model, system, contents, tools, allowed, signal, onWait }) {
+  async function generateWithTools({ apiKey, model, system, contents, tools, allowed, signal, onWait, thinkingLevel }) {
     const functionCallingConfig = { mode: "ANY" };
     if (allowed) functionCallingConfig.allowedFunctionNames = allowed;
     const generationConfig = { temperature: 0.2 }, tc = thinkingFor(model);
+    if (tc && tc.thinkingLevel && thinkingLevel) tc.thinkingLevel = thinkingLevel;
     if (tc) generationConfig.thinkingConfig = tc;
     const body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, tools: [{ functionDeclarations: tools }], toolConfig: { functionCallingConfig }, generationConfig });
     for (let attempt = 1; ; attempt++) {

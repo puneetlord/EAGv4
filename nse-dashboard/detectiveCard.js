@@ -14,8 +14,8 @@ const DetectiveCard = (() => {
 
   const plainDates = (text) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => (isNaN(Date.parse(d)) ? d : longDay(d)));
 
-  const TITLES = { get_day_facts: "Measure the day", compare_day_with_benchmarks: "Check the market and sector", search_news_near_day: "Search the news", close_case: "File the verdict" };
-  const DOING = { get_day_facts: "Measuring the day's move…", compare_day_with_benchmarks: "Checking the market and sector…", search_news_near_day: "Looking through the news…", close_case: "Checking the evidence…" };
+  const TITLES = { day_facts: "Measure the day", benchmark_comparison: "Check the market and sector", search_news_near_day: "Search the news", check_peers: "Compare with rivals", find_similar_days: "Look at similar days in the past", close_case: "File the verdict" };
+  const DOING = { check_peers: "Comparing with rivals…", find_similar_days: "Looking at similar days in the past…", search_news_near_day: "Looking through the news…", close_case: "Checking the evidence…" };
   const CAUSES = {
     company_news: "Company news that day", sector_move: "Moved with its sector", market_move: "Moved with the market",
     corporate_action: "Dividend or split", ordinary_day: "An ordinary day", no_clear_reason: "No clear reason found"
@@ -27,14 +27,18 @@ const DetectiveCard = (() => {
   /* One line that says what a tool result means. */
   function summary(name, r) {
     if (!r.ok) return `${r.error.message} Next: ${r.error.try_next}`;
-    if (name === "get_day_facts") {
+    if (name === "day_facts") {
       const bits = [`${signed(r.change_pct)} in a day`];
       if (r.times_typical != null) bits.push(`${r.times_typical} times its usual daily move`);
       if (r.volume_vs_average != null) bits.push(`${r.volume_vs_average} times its normal trading volume`);
       return bits.join(", ") + "." + (r.corporate_action ? " " + r.corporate_action : "") + (r.warning ? " " + r.warning : "");
     }
-    if (name === "compare_day_with_benchmarks") return [r.market, r.sector].filter(Boolean).map((x) => `${x.name} ${signed(x.change_pct)}`).join(", ") + ". " + r.pattern_meaning;
+    if (name === "benchmark_comparison") return [r.market, r.sector].filter(Boolean).map((x) => `${x.name} ${signed(x.change_pct)}`).join(", ") + ". " + r.pattern_meaning;
     if (name === "search_news_near_day") return `${r.headlines.length} ${r.scope} headlines from ${longDay(r.from)} to ${longDay(r.to)}.` + (r.left_out_analyst_opinions ? ` ${r.left_out_analyst_opinions} analyst opinions left out.` : "");
+    if (name === "check_peers") return r.peers.map((p) => `${p.name.replace(/ (Limited|Ltd\.?)$/i, "")} ${signed(p.change_pct)}`).join(", ") + ". " +
+      { rivals_moved_too: "Most rivals moved the same way.", mixed: "Some rivals moved the same way, but not most.", moved_alone: "None of these rivals had a similar move." }[r.pattern];
+    if (name === "find_similar_days") return `${r.count} earlier ${r.looked_for} since ${longDay(r.since)}.` +
+      (r.days_with_5_sessions_after ? ` In ${r.rose_over_next_5_sessions} of ${r.days_with_5_sessions_after}, the price was higher 5 trading days later. This is the past, not a prediction.` : "");
     return "Accepted: its sources and percentages are all in the case file.";
   }
 
@@ -53,6 +57,14 @@ const DetectiveCard = (() => {
     steps.append(li);
   }
 
+  /* A clue the plugin measured itself, before the agent starts. */
+  function addClue({ name, result }) {
+    const li = make("li", "det-step"), head = make("div", "det-step-head");
+    head.append(make("strong", null, TITLES[name]), make("span", "muted dev-only", "Collected by the plugin, not chosen by the agent"));
+    li.append(head); steps.append(li);
+    addResult({ name, result }, []);
+  }
+
   function addResult({ name, result }, headlines) {
     const li = steps.lastElementChild;
     li.classList.remove("busy"); li.classList.add(...(result.ok ? ["ok"] : ["bad", "dev-only"])); // customers don't need the agent's retries
@@ -62,7 +74,7 @@ const DetectiveCard = (() => {
       result.headlines.slice(0, 4).forEach((h) => { const x = make("li"); x.append(make("span", "det-src dev-only", h.id), " ", articleLink(h.id, headlines, h.title), make("span", "muted", ` ${h.source}, ${longDay(h.date)}`)); ul.append(x); });
       li.append(ul);
     }
-    li.append(raw(result.ok ? "Tool result" : "Error returned to the agent", result));
+    li.append(raw(!result.ok ? "Error returned to the agent" : TITLES[name] && !li.querySelector("code") ? "Data" : "Tool result", result));
   }
 
   function articleLink(id, headlines, text, className) {
@@ -118,25 +130,27 @@ const DetectiveCard = (() => {
     const saved = done.get(date);
     if (saved && !again) {
       mine.log = saved.log; mine.ctl = null;
+      Object.entries(saved.log.clues).forEach(([name, result]) => addClue({ name, result }));
       saved.log.steps.forEach((s) => s.calls.forEach((c) => { addCall(c); addResult(c, saved.headlines); }));
       showVerdict(saved.verdict, saved.headlines); setBusy(false);
       return;
     }
 
-    setBusy(true); status.textContent = "Opening the case…";
+    setBusy(true); status.textContent = "Measuring the day and checking the market…";
     let env = {};
     try { env = await LLM.loadEnv(); } catch (e) { /* handled below */ }
     if (!live()) return;
     if (!env.GEMINI_API_KEY) { status.textContent = "The detective needs a Gemini key. Add GEMINI_API_KEY to nse-dashboard/.env, then reload the extension."; mine.ctl = null; setBusy(false); return; }
 
-    const caseFile = DetectiveTools.createCase();
+    const caseFile = DetectiveTools.createCase({ symbol, date });
     try {
       const r = await DetectiveAgent.investigate({
         apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, company, symbol, date, signal: mine.ctl.signal, caseFile,
         onEvent: (e) => {
           if (!live()) return;
-          if (e.type === "thinking") status.textContent = e.round === 1 ? "Opening the case…" : "Thinking about what to check next…";
+          if (e.type === "thinking") status.textContent = "Thinking about what to check next…";
           if (e.type === "waiting") status.textContent = `Gemini is busy. Trying again in ${e.seconds} seconds…`;
+          if (e.type === "clue") addClue(e);
           if (e.type === "call") { status.textContent = DOING[e.name] || "Working…"; addCall(e); }
           if (e.type === "result") addResult(e, caseFile.headlines);
         }

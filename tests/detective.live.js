@@ -9,6 +9,7 @@ const [symbol, date, company = symbol] = process.argv.slice(2);
 (async () => {
   const env = await LLM.loadEnv();
   const onEvent = (e) => {
+    if (e.type === "clue") console.log("clue", e.name, JSON.stringify(e.result).slice(0, 500));
     if (e.type === "call") console.log(`\n[${e.round}] ${e.name}`, JSON.stringify(e.args));
     if (e.type === "result") console.log("   ->", JSON.stringify(e.result).slice(0, 700));
     if (e.type === "waiting") console.log(`   waiting ${e.seconds}s for Gemini`);
