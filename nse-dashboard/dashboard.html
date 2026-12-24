@@ -48,6 +48,17 @@
       </div>
     </div>
 
+    <section id="compare" class="compare" aria-labelledby="cmp-title" hidden>
+      <div class="cmp-head">
+        <h2 id="cmp-title">Compared with the market and its sector</h2>
+        <div class="ranges" id="cmp-periods" role="group" aria-label="Comparison period">
+          <button type="button" data-p="1wk">1W</button><button type="button" data-p="1mo" class="on">1M</button><button type="button" data-p="3mo">3M</button><button type="button" data-p="6mo">6M</button><button type="button" data-p="1y">1Y</button>
+        </div>
+      </div>
+      <div id="cmp-body" class="cmp-body"></div>
+      <div id="cmp-note" class="cmp-note" aria-live="polite"></div>
+    </section>
+
     <div class="chart-wrap">
       <div class="chart-bar">
         <div class="legend">
@@ -80,6 +91,7 @@
 <script src="news.js"></script>
 <script src="llm.js"></script>
 <script src="ticker.js"></script>
+<script src="compareCard.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

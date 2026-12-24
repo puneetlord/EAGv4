@@ -10,6 +10,10 @@ const GLOSSARY = {
   "Support (60-day low)": { t: "Support", w: "A price level where buyers have stepped in before, so falls tend to pause. Here it is the lowest price of the last 60 sessions.", r: "If the price drops below support, it can signal further downside." },
   "Resistance (60-day high)": { t: "Resistance", w: "A price level where sellers have appeared before, so rises tend to stall. Here it is the highest price of the last 60 sessions.", r: "If the price climbs above resistance, it can signal further upside." },
 
+  /* market and sector comparison */
+  "Market index": { t: "Market index", w: "A basket of large companies that stands for the whole market: Nifty 50 for NSE, Sensex for BSE.", r: "If the stock and the index moved together, the move was probably market-wide. If the stock is well ahead or behind, look for a reason in its sector or the company." },
+  "Sector index": { t: "Sector index", w: "A basket of companies in the same line of business, such as Nifty Auto or Nifty IT. The same index is used on the NSE and BSE tabs.", r: "Ahead of the sector means the stock did better than similar companies over the period. Behind means it did worse." },
+
   /* trend */
   "SMA 20": { t: "SMA 20 (simple moving average)", w: "The average closing price over the last 20 trading days. It smooths out daily noise to show the short-term trend.", r: "Price above the line suggests an uptrend, below suggests a downtrend." },
   "SMA 50": { t: "SMA 50 (simple moving average)", w: "The average closing price over the last 50 trading days, a medium-term trend line.", r: "Price above the line suggests an uptrend. Traders often treat it as a dynamic support or resistance level." },

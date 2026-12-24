@@ -31,7 +31,7 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
 ### Benchmark comparison tool (Assignment 3, in progress)
-`compare_with_benchmarks` compares a stock's return with its market index and its sector index over the same dates. It is a tool for the coming agent, so it isn't shown on the dashboard yet.
+`compare_with_benchmarks` compares a stock's return with its market index and its sector index over the same dates. The dashboard shows the result in a card above the chart, for the exchange tab on screen, and the coming agent will call the same tool.
 - **Market index**: Nifty 50 for NSE listings, Sensex for BSE listings.
 - **Sector index**: the same Nifty sector index for both listings. Yahoo Finance has no usable history for the BSE sector indices.
 - **How the sector is picked**: the official NSE index member lists (as of 24 December 2026), then the stock's industry. If neither fits, the result says so and compares with the market only.
@@ -91,6 +91,7 @@ Reload the extension in `chrome://extensions` after changing it.
 | `market.js` | Yahoo Finance access, NSE/BSE symbol helpers and search suggestions |
 | `benchmarks.js` | Which market and sector index each stock is compared with |
 | `compareTool.js` | The `compare_with_benchmarks` agent tool: schema, calculation and errors |
+| `compareCard.js` | The dashboard card that shows the comparison |
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |

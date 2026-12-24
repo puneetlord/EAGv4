@@ -403,6 +403,7 @@ async function selectExchange(ctx, ex) {
     if (CUR !== ctx) return;
     ctx.ex = ex; $("loading").hidden = true;
     renderListing(ctx.group, ex, data); renderTabs(ctx);
+    CompareCard.show(ctx.group, ex, ctx.compareCache);
   } catch (e) {
     if (CUR === ctx) showError("Could not load " + ex + " data for this company. (" + (e.message || e) + ")");
   }
@@ -429,13 +430,14 @@ function startLoading() {
 }
 
 async function openCompany(group, groups) {
-  const ctx = CUR = { group, groups, cache: {}, ex: null, checked: false };
+  const ctx = CUR = { group, groups, cache: {}, compareCache: new Map(), ex: null, checked: false };
   try {
     const ex = group.listings.NSE ? "NSE" : "BSE";
     const data = await loadCached(ctx)(group.listings[ex]);
     if (CUR !== ctx) return;
     ctx.ex = ex; $("loading").hidden = true; $("error").hidden = true;
     renderListing(group, ex, data); renderAlts(group, groups); renderTabs(ctx);
+    CompareCard.show(group, ex, ctx.compareCache);
     // news banner: real headlines, read by Gemini and streamed in (once per company, not per exchange tab)
     Ticker.load(data.meta.longName || group.name, baseOf(group.listings[ex]), group.listings[ex]);
     try { // remember for the popup
