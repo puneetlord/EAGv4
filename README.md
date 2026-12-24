@@ -30,13 +30,18 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
-### Benchmark comparison tool (Assignment 3, in progress)
-`compare_with_benchmarks` compares a stock's return with its market index and its sector index over the same dates. The dashboard shows the result in a card above the chart, for the exchange tab on screen, and the coming agent will call the same tool.
+### Comparison with the market and sector (Assignment 3, in progress)
+A card above the chart shows how the stock did against its market index and its sector index, for the NSE or BSE tab on screen.
+- **Period buttons**: 1 week, 1 month (shown first), 3 months, 6 months and 1 year.
+- **Plain wording**, so it stays clear when prices fell: "Fell 0.63 points less than Nifty Metal", "Stock rose while Nifty Auto fell".
+- **Colours**: green when the stock rose and beat the index, red when it fell and did worse, amber for the cases in between.
+
+The card is filled by `compare_with_benchmarks`, the first of the custom tools for the agent. The agent itself is not built yet.
 - **Market index**: chosen by company size. Large caps use Nifty 50 on NSE and Sensex on BSE. Mid caps use Nifty Midcap 150 and small caps use Nifty Smallcap 250, on both exchanges. Nifty 500 is used when the size is unknown or the size index has too little history.
 - **Company size**: from AMFI's official list (six months to 30 June 2026), saved in `capList.js` and shown as a tag next to the symbol. AMFI updates it twice a year; `tools/build_cap_list.py` rebuilds the file from the new Excel.
 - **Sector index**: the same Nifty sector index for both listings. Yahoo Finance has no usable history for the BSE sector indices.
 - **How the sector is picked**: the official NSE index member lists (as of 24 December 2026), then the stock's industry. If neither fits, the result says so and compares with the market only.
-- **Periods**: `1wk`, `1mo`, `3mo` (default), `6mo`, `1y`. Returns are price only, without dividends.
+- **Tool input**: `symbol` (such as `TCS.NS`) and an optional `period`: `1wk`, `1mo`, `3mo` (default), `6mo` or `1y`. Returns are price only, without dividends.
 - **Errors** say what to try next. For example, Yahoo has only a few weeks of history for some BSE listings, so the error names the periods that work and the NSE symbol.
 
 To change a benchmark, edit `nse-dashboard/benchmarks.js`. To try the tool on live prices, run `node tests/compareTool.live.js TCS.NS 1mo`. To run the tests, use `node --test tests/compareTool.test.js`.
@@ -101,6 +106,8 @@ Reload the extension in `chrome://extensions` after changing it.
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
 | `llm.js` | Reads `.env`, streams from Gemini, validates and retries once |
 | `ticker.js` | The scrolling news banner |
+| `tests/` (repo root) | Offline tests for the comparison tool, and a script that runs it on live prices |
+| `tools/build_cap_list.py` (repo root) | Rebuilds `capList.js` from AMFI's Excel file |
 | `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
 
 ## Results (two models)
@@ -128,6 +135,8 @@ Demo video: _add the YouTube link here_.
 - Prices come from Yahoo Finance public endpoints. NSE symbols end in `.NS` and BSE symbols end in `.BO`.
 - The extension loads two years of daily candles and calculates every indicator in your browser.
 - Data may be delayed.
+- Company sizes come from AMFI and sector index members from NSE. Both are saved in the extension, so they need a refresh when the lists change.
+- **Known limits**: Yahoo has only a few weeks of BSE prices for some large companies, such as Reliance and Tata Steel. The dashboard then says "Listed on NSE only" although the company is on BSE too. Yahoo also stopped returning results for numeric BSE codes such as 500325, so searching by code may fail.
 - Permissions used: `storage` (recent searches), `contextMenus` (right-click menu) and access to `query1` and `query2.finance.yahoo.com`, `news.google.com` and `www.bing.com` (headlines) and `generativelanguage.googleapis.com` (Gemini).
 
 ## Disclaimer
