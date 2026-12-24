@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ShareLens AI",
   "version": "2.0.0",
-  "description": "Know why your share moved. Technical indicators, live AI news and an AI Chart Detective for any NSE or BSE company.",
+  "description": "The 'Why' behind every market move. Technical indicators, live AI news and an AI Chart Detective for any NSE or BSE company.",
   "action": {
     "default_title": "ShareLens AI",
     "default_popup": "popup.html",

@@ -1,6 +1,6 @@
 # ShareLens AI
 
-**Know why your share moved.**
+**The 'Why' behind every market move.**
 
 ShareLens AI is a Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both. Click any day on the price chart and an AI agent, the Chart Detective, investigates why the price moved.
 
