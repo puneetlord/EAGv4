@@ -80,3 +80,6 @@ async function suggestCompanies(q, signal) {
   }
   return { groups: rankGroups(groups, query).slice(0, 7), note };
 }
+
+/* Node only: lets the tools and tests outside the browser reuse these helpers. */
+if (typeof module !== "undefined" && module.exports) module.exports = { yf, exOf, baseOf, isIndian };

@@ -30,6 +30,16 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
+### Benchmark comparison tool (Assignment 3, in progress)
+`compare_with_benchmarks` compares a stock's return with its market index and its sector index over the same dates. It is a tool for the coming agent, so it isn't shown on the dashboard yet.
+- **Market index**: Nifty 50 for NSE listings, Sensex for BSE listings.
+- **Sector index**: the same Nifty sector index for both listings. Yahoo Finance has no usable history for the BSE sector indices.
+- **How the sector is picked**: the official NSE index member lists (as of 24 December 2026), then the stock's industry. If neither fits, the result says so and compares with the market only.
+- **Periods**: `1wk`, `1mo`, `3mo` (default), `6mo`, `1y`. Returns are price only, without dividends.
+- **Errors** say what to try next. For example, Yahoo has only a few weeks of history for some BSE listings, so the error names the periods that work and the NSE symbol.
+
+To change a benchmark, edit `nse-dashboard/benchmarks.js`. To try the tool on live prices, run `node tests/compareTool.live.js TCS.NS 1mo`. To run the tests, use `node --test tests/compareTool.test.js`.
+
 ### Indicators
 - **Price and range**: last close, 52-week high and low, position in the 52-week range, support (60-day low) and resistance (60-day high).
 - **Trend**: SMA 20, 50 and 200, EMA 12 vs EMA 26, golden or death cross (50-day vs 200-day), ADX 14.
@@ -79,6 +89,8 @@ Reload the extension in `chrome://extensions` after changing it.
 | `popup.html`, `popup.js` | Toolbar popup with search and recent searches |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | The dashboard page, indicator calculations and chart |
 | `market.js` | Yahoo Finance access, NSE/BSE symbol helpers and search suggestions |
+| `benchmarks.js` | Which market and sector index each stock is compared with |
+| `compareTool.js` | The `compare_with_benchmarks` agent tool: schema, calculation and errors |
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |
