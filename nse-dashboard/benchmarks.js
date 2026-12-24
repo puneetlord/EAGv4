@@ -3,11 +3,31 @@
 /* Which index each stock is compared with. Edit this file to change a benchmark.
    Loaded by the dashboard page and by the tests (Node 18+). */
 (function (root) {
-  /* Market index per exchange. To compare BSE listings with Nifty 50 instead, copy the NSE line. */
+  const isNode = typeof module !== "undefined" && module.exports;
+  const Caps = isNode ? require("./capList.js") : root.CapList;
+
+  /* Market index per exchange and company size. Sensex covers only 30 large companies, so mid and small caps
+     on BSE use the same Nifty index as on NSE. */
+  const MIDCAP = { symbol: "NIFTYMIDCAP150.NS", name: "Nifty Midcap 150" };
+  const SMALLCAP = { symbol: "NIFTYSMLCAP250.NS", name: "Nifty Smallcap 250" };
   const MARKET = {
-    NSE: { symbol: "^NSEI", name: "Nifty 50" },
-    BSE: { symbol: "^BSESN", name: "Sensex" }
+    NSE: { large: { symbol: "^NSEI", name: "Nifty 50" }, mid: MIDCAP, small: SMALLCAP },
+    BSE: { large: { symbol: "^BSESN", name: "Sensex" }, mid: MIDCAP, small: SMALLCAP }
   };
+  /* Used when a stock's size is unknown (a recent listing, say) or its size index has too little history. */
+  const BROAD = { symbol: "^CRSLDX", name: "Nifty 500" };
+
+  const SIZE_LABELS = { large: "Large cap", mid: "Mid cap", small: "Small cap" };
+  let sizes = null; // Map of ticker to size, built on first use
+
+  /* "large", "mid" or "small" from AMFI's official list, or null when the ticker isn't in it. */
+  function sizeOf(base) {
+    if (!sizes) {
+      sizes = new Map();
+      for (const size of Object.keys(SIZE_LABELS)) for (const t of Caps[size].split(" ")) sizes.set(t, size);
+    }
+    return sizes.get(base) || null;
+  }
 
   /* Sector indices, used for both NSE and BSE listings because it is the same company. Yahoo returned
      only one day of history for the BSE sector indices (checked 2026-12-24), so they can't be compared over time.
@@ -47,7 +67,7 @@
     return s ? { symbol: s.symbol, name: s.name, basis: `not a member; matched by its industry, "${industry}"` } : null;
   }
 
-  const api = { MARKET, SECTORS, sectorByMembership, sectorByIndustry };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  const api = { MARKET, BROAD, SIZE_LABELS, SIZES_AS_OF: Caps.asOf, sizeOf, SECTORS, sectorByMembership, sectorByIndustry };
+  if (isNode) module.exports = api;
   else root.Benchmarks = api;
 })(typeof self !== "undefined" ? self : this);

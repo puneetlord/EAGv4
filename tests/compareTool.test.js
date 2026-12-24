@@ -53,14 +53,14 @@ test("a BSE listing uses Sensex and the same Nifty sector index", async () => {
 });
 
 test("a stock outside every list is matched by industry, and says so", async () => {
-  const f = fake({ "NEWBANK.NS": chart(40, 1, 2), "^NSEI": chart(40, 1, 2), "^NSEBANK": chart(40, 1, 2) }, [{ symbol: "NEWBANK.NS", industry: "Banks—Regional" }]);
+  const f = fake({ "NEWBANK.NS": chart(40, 1, 2), "^CRSLDX": chart(40, 1, 2), "^NSEBANK": chart(40, 1, 2) }, [{ symbol: "NEWBANK.NS", industry: "Banks—Regional" }]);
   const r = await Tool.run({ symbol: "NEWBANK.NS", period: "1mo" }, f);
   assert.equal(r.sector.name, "Nifty Bank");
   assert.match(r.sector.basis, /not a member/);
 });
 
 test("no matching sector gives null and a reason, not a guess", async () => {
-  const f = fake({ "PAYTM.NS": chart(40, 1, 2), "^NSEI": chart(40, 1, 2) }, [{ symbol: "PAYTM.NS", industry: "Software—Infrastructure" }]);
+  const f = fake({ "PAYTM.NS": chart(40, 1, 2), "NIFTYMIDCAP150.NS": chart(40, 1, 2), "^NSEI": chart(40, 1, 2) }, [{ symbol: "PAYTM.NS", industry: "Software—Infrastructure" }]);
   const r = await Tool.run({ symbol: "PAYTM.NS", period: "1mo" }, f);
   assert.equal(r.ok, true);
   assert.equal(r.sector, null);
@@ -111,4 +111,38 @@ test("going back a month clamps to the end of a shorter month", () => {
 
 test("sector lists have no stray entries", () => {
   for (const s of Bench.SECTORS) for (const m of s.members.split(" ")) assert.match(m, /^[A-Z0-9&-]+$/);
+});
+
+test("the market index follows company size, on both exchanges", async () => {
+  const idx = Object.fromEntries(["^NSEI", "^BSESN", "NIFTYMIDCAP150.NS", "NIFTYSMLCAP250.NS", "^CRSLDX", "^CNXPHARMA", "^CNXIT"].map((s) => [s, chart(40, 1, 2)]));
+  const cases = [["TCS.NS", "Large cap", "Nifty 50"], ["TCS.BO", "Large cap", "Sensex"], ["DRREDDY.NS", "Mid cap", "Nifty Midcap 150"], ["DRREDDY.BO", "Mid cap", "Nifty Midcap 150"],
+    ["DELHIVERY.NS", "Small cap", "Nifty Smallcap 250"], ["DELHIVERY.BO", "Small cap", "Nifty Smallcap 250"], ["JUSTLISTED.NS", null, "Nifty 500"]];
+  for (const [symbol, size, name] of cases) {
+    const r = await Tool.run({ symbol, period: "1mo" }, fake({ ...idx, [symbol]: chart(40, 1, 2) }));
+    assert.deepEqual([r.size, r.market.name], [size, name], symbol);
+  }
+});
+
+test("Nifty 500 steps in when the size index fails or is too short", async () => {
+  for (const bad of [undefined, chart(5, 1, 2)]) {
+    const r = await Tool.run({ symbol: "DELHIVERY.NS", period: "1mo" }, fake({ "DELHIVERY.NS": chart(40, 1, 2), "^CRSLDX": chart(40, 1, 2), ...(bad && { "NIFTYSMLCAP250.NS": bad }) }));
+    assert.equal(r.market.name, "Nifty 500");
+    assert.match(r.market.basis, /Nifty Smallcap 250/);
+  }
+});
+
+test("wording stays clear when returns are negative", () => {
+  const d = Tool.describe;
+  assert.equal(d(-2.82, -3.45, "X"), "Fell 0.63 points less than X");
+  assert.equal(d(-2.82, -0.27, "X"), "Fell 2.55 points more than X");
+  assert.equal(d(3, 1.8, "X"), "Rose 1.20 points more than X");
+  assert.equal(d(1, 3, "X"), "Rose 2.00 points less than X");
+  assert.equal(d(1, -3, "X"), "Stock rose while X fell");
+  assert.equal(d(0, -3, "X"), "Stock was flat while X fell");
+  assert.equal(d(2, 2, "X"), "Moved the same as X");
+});
+
+test("company sizes come from AMFI's list, including tickers it gives for one exchange only", () => {
+  const sizes = ["RELIANCE", "GAIL", "BOSCHLTD", "MCX", "NAVINFLUOR", "NOSUCHCO"].map(Bench.sizeOf);
+  assert.deepEqual(sizes, ["large", "large", "mid", "mid", "small", null]);
 });

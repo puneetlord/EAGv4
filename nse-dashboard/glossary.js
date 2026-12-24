@@ -11,7 +11,8 @@ const GLOSSARY = {
   "Resistance (60-day high)": { t: "Resistance", w: "A price level where sellers have appeared before, so rises tend to stall. Here it is the highest price of the last 60 sessions.", r: "If the price climbs above resistance, it can signal further upside." },
 
   /* market and sector comparison */
-  "Market index": { t: "Market index", w: "A basket of large companies that stands for the whole market: Nifty 50 for NSE, Sensex for BSE.", r: "If the stock and the index moved together, the move was probably market-wide. If the stock is well ahead or behind, look for a reason in its sector or the company." },
+  "Company size": { t: "Large, mid or small cap", w: "Companies ranked by average market value over six months. The top 100 are large caps, 101 to 250 are mid caps and the rest are small caps. AMFI publishes the official list twice a year; this uses the one for 30 June 2026.", r: "Large caps tend to be steadier. Smaller companies can grow faster but usually swing more." },
+  "Market index": { t: "Market index", w: "A basket of companies used as the yardstick. It depends on company size: Nifty 50 (NSE) or Sensex (BSE) for large caps, Nifty Midcap 150 for mid caps and Nifty Smallcap 250 for small caps. Nifty 500 is used when the size isn't known.", r: "If the stock and the index moved together, the move was probably market-wide. If the stock is well ahead or behind, look for a reason in its sector or the company." },
   "Sector index": { t: "Sector index", w: "A basket of companies in the same line of business, such as Nifty Auto or Nifty IT. The same index is used on the NSE and BSE tabs.", r: "Ahead of the sector means the stock did better than similar companies over the period. Behind means it did worse." },
 
   /* trend */

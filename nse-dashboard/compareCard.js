@@ -1,7 +1,7 @@
 "use strict";
 
 /* The "Compared with the market and its sector" card. It shows what the compare_with_benchmarks tool returns
-   for the listing on screen: Nifty 50 on the NSE tab, Sensex on the BSE tab, and the sector index on both. */
+   for the listing on screen: a market index chosen by company size (see benchmarks.js) and the sector index. */
 const CompareCard = (() => {
   const $id = (id) => document.getElementById(id);
   const box = $id("compare"), body = $id("cmp-body"), note = $id("cmp-note"), buttons = $id("cmp-periods");
@@ -31,9 +31,10 @@ const CompareCard = (() => {
     c.append(l, make("span", "cmp-ret " + tone(returnPct), signed(returnPct)));
     return c;
   }
-  function indexCell(index, term) {
+  /* Green only when the stock gained and beat the index, red only when it lost and did worse; amber for the mixed cases. */
+  function indexCell(index, stockRet, term) {
     const c = cell(index.name, index.return_pct, term), d = index.difference_pp;
-    c.append(make("span", "pill " + tone(d), d === 0 ? "Stock is level" : `Stock is ${Math.abs(d).toFixed(2)} points ${d > 0 ? "ahead" : "behind"}`));
+    c.append(make("span", "pill " + (stockRet > 0 && d > 0 ? "up" : stockRet < 0 && d < 0 ? "down" : "flat"), index.comparison));
     return c;
   }
 
@@ -50,9 +51,9 @@ const CompareCard = (() => {
     const r = await CompareTool.run({ symbol, period }, fetchJson);
     if (mine !== turn) return; // another period, tab or company was opened meanwhile
     if (!r.ok) { note.textContent = errorText(r.error, group, ex); return; }
-    body.append(cell(baseOf(symbol) + " on " + ex, r.stock.return_pct), indexCell(r.market, "Market index"));
-    if (r.sector) body.append(indexCell(r.sector, "Sector index"));
-    const parts = [`Closing prices from ${day(r.from)} to ${day(r.to)}, without dividends.`];
+    body.append(cell(baseOf(symbol) + " on " + ex, r.stock.return_pct), indexCell(r.market, r.stock.return_pct, "Market index"));
+    if (r.sector) body.append(indexCell(r.sector, r.stock.return_pct, "Sector index"));
+    const parts = [`Closing prices from ${day(r.from)} to ${day(r.to)}, without dividends.`, `Why ${r.market.name}: ${r.market.basis}.`];
     if (!r.sector) parts.push(r.sector_note);
     else if (!r.sector.basis.startsWith("official")) parts.push(`${r.sector.name} was matched by industry; the stock isn't in the index.`);
     if (r.warning) parts.push(r.warning);

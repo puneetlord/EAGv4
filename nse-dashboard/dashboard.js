@@ -343,6 +343,8 @@ function renderListing(group, ex, data) {
   $("name").textContent = meta.longName || group.name;
   const badge = $("exbadge"); badge.textContent = ex; badge.className = (ex === "NSE" ? "nse-badge" : "bse-badge") + " sm";
   $("symbol").textContent = baseOf(symbol) + " on " + ex;
+  const size = Benchmarks.sizeOf(baseOf(symbol));
+  $("capsize").hidden = !size; $("capsize").textContent = size ? Benchmarks.SIZE_LABELS[size] : "";
   $("asof").textContent = "Daily close, " + new Date(rows[L].t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   $("price").textContent = inr(px);
   $("chg").textContent = (ch >= 0 ? "+" : "") + num(ch) + " (" + pct((ch / prev) * 100) + ")";
@@ -479,6 +481,7 @@ $("search").addEventListener("submit", (e) => {
   setUrl("?q=" + encodeURIComponent(q)); run(q);
 });
 wireChart();
+attachTerm($("capsize"), "Company size");
 document.querySelectorAll(".legend .lg").forEach((x) => attachTerm(x, x.textContent.trim()));
 
 // type-ahead: choosing a suggestion opens that company directly

@@ -16,8 +16,9 @@
   const DECLARATION = {
     name: "compare_with_benchmarks",
     description:
-      "Compares one Indian stock's price return with its market index (Nifty 50 for NSE listings, Sensex for BSE listings) and with " +
-      "its Nifty sector index, over the same dates. Use it to tell whether a move was specific to the stock or shared by its sector or " +
+      "Compares one Indian stock's price return with a market index and with its Nifty sector index, over the same dates. The market index " +
+      "follows company size: Nifty 50 (NSE) or Sensex (BSE) for large caps, Nifty Midcap 150 for mid caps, Nifty Smallcap 250 for small " +
+      "caps, and Nifty 500 when the size is unknown. Use it to tell whether a move was specific to the stock or shared by its sector or " +
       "the whole market. Returns are price only, without dividends. The sector is null, with a reason, when no sector index fits.",
     parameters: {
       type: "object",
@@ -107,14 +108,26 @@
     return { symbol, period };
   }
 
+  /* Says who did better in words that stay clear when both returns are negative: "Fell 0.63 points less than Nifty Metal". */
+  function describe(stockRet, indexRet, name) {
+    const move = (x) => (x > 0 ? "rose" : x < 0 ? "fell" : "was flat");
+    const gap = round(Math.abs(stockRet) - Math.abs(indexRet));
+    if (stockRet === indexRet) return `Moved the same as ${name}`;
+    if (Math.sign(stockRet) !== Math.sign(indexRet)) return `Stock ${move(stockRet)} while ${name} ${move(indexRet)}`;
+    return `${stockRet > 0 ? "Rose" : "Fell"} ${Math.abs(gap).toFixed(2)} points ${gap > 0 ? "more" : "less"} than ${name}`;
+  }
+
   function summarise(name, period, stockRet, market, sector) {
-    const versus = (b) => `${signed(b.difference_pp)} percentage points against ${b.name} (${signed(b.return_pct)}%)`;
-    return `${name} returned ${signed(stockRet)}% over ${period}: ${versus(market)}` + (sector ? ` and ${versus(sector)}.` : ". No sector comparison.");
+    const versus = (b) => `${b.comparison} (${signed(b.return_pct)}%).`;
+    return `${name} returned ${signed(stockRet)}% over ${period}. ${versus(market)} ` + (sector ? versus(sector) : "No sector comparison.");
   }
 
   async function compare(args, fetchJson) {
     const { symbol, period } = checkArgs(args);
-    const exchange = Market.exOf(symbol), marketIndex = Bench.MARKET[exchange];
+    const exchange = Market.exOf(symbol);
+    const size = Bench.sizeOf(Market.baseOf(symbol));
+    let marketIndex = size ? Bench.MARKET[exchange][size] : Bench.BROAD;
+    let marketBasis = size ? `${Bench.SIZE_LABELS[size].toLowerCase()} in AMFI's list` : "size unknown: the stock isn't in AMFI's list";
 
     const [stockR, marketR, sectorR] = await Promise.allSettled([
       loadCloses(symbol, fetchJson),
@@ -131,8 +144,17 @@
       }
       throw stockR.reason;
     }
-    if (marketR.status === "rejected") throw marketR.reason;
-    const stock = stockR.value, marketData = marketR.value;
+    const stock = stockR.value;
+    let marketData = marketR.status === "fulfilled" ? marketR.value : null;
+    // the size index failed or is too short, although the stock itself has the history: use the broad index
+    const stockCovers = windowFor(commonDates([stock]), period);
+    if (marketIndex !== Bench.BROAD && stockCovers && !(marketData && windowFor(commonDates([stock, marketData]), period))) {
+      const wanted = marketIndex.name;
+      marketIndex = Bench.BROAD;
+      marketData = await loadCloses(marketIndex.symbol, fetchJson);
+      marketBasis = `${wanted} prices weren't available for this period`;
+    }
+    if (!marketData) throw marketR.reason;
     let { sector, reason, data: sectorData } = sectorR.value;
 
     const base = commonDates([stock, marketData]);
@@ -159,13 +181,13 @@
     const stockRet = round(returnPct(stock, w)); // rounded first, so the differences add up as shown
     const against = (index, series) => {
       const ret = round(returnPct(series, w));
-      return { name: index.name, symbol: index.symbol, return_pct: ret, difference_pp: round(stockRet - ret) };
+      return { name: index.name, symbol: index.symbol, return_pct: ret, difference_pp: round(stockRet - ret), comparison: describe(stockRet, ret, index.name) };
     };
-    const market = against(marketIndex, marketData);
+    const market = { ...against(marketIndex, marketData), basis: marketBasis };
     const sectorOut = sector ? { ...against(sector, sectorData), basis: sector.basis } : null;
 
     const out = {
-      ok: true, symbol, company: stock.name, exchange, period, from: w.start, to: w.end,
+      ok: true, symbol, company: stock.name, exchange, size: size ? Bench.SIZE_LABELS[size] : null, period, from: w.start, to: w.end,
       stock: { return_pct: stockRet, start_close: round(stock.closes.get(w.start)), end_close: round(stock.closes.get(w.end)) },
       market, sector: sectorOut
     };
@@ -192,7 +214,7 @@
     }
   }
 
-  const api = { DECLARATION, run, startTarget };
+  const api = { DECLARATION, run, startTarget, describe };
   if (isNode) module.exports = api;
   else root.CompareTool = api;
 })(typeof self !== "undefined" ? self : this);
