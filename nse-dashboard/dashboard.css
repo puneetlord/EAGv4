@@ -186,3 +186,42 @@ a.nl-head:hover, a.nl-head:focus-visible { text-decoration: underline; }
 .ticker { flex-wrap: wrap; } .ticker > span { white-space: nowrap; }
 .cap-tag[hidden] { display: none; }
 .cmp-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+/* Chart Detective: the case file under the chart */
+#chart { cursor: pointer; }
+.det-hint { margin: 6px 2px 4px; font-size: 13px; color: var(--muted); }
+.det-days { display: inline-flex; gap: 6px; flex-wrap: wrap; vertical-align: middle; margin-left: 4px; }
+.det-days .chip, .det-actions .chip { cursor: pointer; }
+.detective { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 14px 18px 16px; scroll-margin-top: 12px; }
+.detective[hidden], .det-verdict[hidden], .det-actions [hidden] { display: none; }
+.det-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.det-head h2 { font: 600 19px/1.25 var(--serif); margin: 2px 0 0; }
+.det-kicker { font-size: 12px; font-weight: 600; color: var(--muted); }
+.det-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.det-verdict { margin-top: 14px; padding: 14px 16px; background: var(--bg); border-radius: 8px; }
+.det-stamp { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 16px; }
+.det-conf { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+.det-conf.c-high { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.det-conf.c-low { border-style: dashed; color: var(--muted); }
+.det-text { font-size: 16px; margin: 8px 0 10px; max-width: 75ch; }
+.det-evidence { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.det-src { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); background: var(--panel); text-decoration: none; }
+a.det-src { color: var(--accent); border-color: currentColor; }
+.det-caveat { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.det-steps { list-style: none; margin: 14px 0 0; padding: 0; counter-reset: step; }
+.det-step { counter-increment: step; position: relative; padding: 0 0 16px 38px; }
+.det-step::before { content: counter(step); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: var(--accent); color: var(--panel); }
+.det-step.bad::before { background: var(--flat); }
+.det-step:not(:last-child)::after { content: ""; position: absolute; left: 11.5px; top: 28px; bottom: 4px; width: 1px; background: var(--line); }
+.det-step-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.det-step code { font-size: 12px; color: var(--muted); }
+.det-step p { margin: 3px 0; max-width: 90ch; }
+.det-why { color: var(--muted); }
+.det-step.bad .det-found { color: var(--flat); }
+.det-news { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.det-raw { font-size: 12.5px; }
+.det-raw summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.det-raw pre { margin: 4px 0 8px; padding: 10px; background: var(--bg); border-radius: 6px; overflow: auto; max-height: 260px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.det-status { color: var(--muted); }
+.det-status.busy::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; }
+@media (prefers-reduced-motion: no-preference) { .det-status.busy::before { animation: news-blink .8s steps(2, start) infinite; } }

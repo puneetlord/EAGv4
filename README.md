@@ -30,13 +30,48 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 - Stories are coloured by sentiment (green, red, amber) and badged by impact (HIGH is solid). Hover pauses the strip; click a story to open the article. "Read all stories" lists them with the why-it-matters line.
 - No API key: the banner still shows the plain headlines and says how to turn on the AI part.
 
-### Comparison with the market and sector (Assignment 3, in progress)
+### Chart Detective, the AI agent (Assignment 3)
+Click any day on the price chart, or one of the "big move" buttons under it. A case file opens below the chart and an agent works out why the price moved that day, one step at a time.
+
+- **The loop** (`detectiveAgent.js`): each query sends Gemini the whole conversation so far. Gemini picks the next tool, the plugin runs it, and the result joins the conversation. It ends when a verdict is accepted, or after 9 rounds.
+- **The reasoning chain is on screen**: every step shows why the agent took it, the tool it called, the result, and any error it had to recover from. "Download log" saves the full conversation.
+- **The verdict** has a cause, a confidence level and evidence. Each fact links to the headline or tool result behind it.
+
+| Tool | What it does |
+| --- | --- |
+| `get_day_facts` | The day's price change, how unusual it is for this stock, volume against average, and any dividend or split |
+| `compare_day_with_benchmarks` | The same day for the market and sector index, and whether the move was market-wide, sector-wide or specific to the company |
+| `search_news_near_day` | Real headlines around that date about the company, its sector or the market |
+| `close_case` | Checks the verdict against the evidence, then ends the case |
+
+**Why an LLM can't do this alone**: it would invent the prices, dates and headlines. `close_case` sends a verdict back if it quotes a percentage or multiple that is in no tool result, cites a source that doesn't exist, claims that news *caused* the move, or is more confident than its evidence allows.
+
+**Errors say what to try next**, for example "No company headlines between 2026-11-13 and 2026-11-17. Widen the search once with days_before 5, or try scope sector or market."
+
+#### Examples and the tools used
+Full logs, with every query, tool call and result, are in [`logs/`](logs/).
+
+| Case | Move | Tools used, in order | Verdict |
+| --- | --- | --- | --- |
+| [TCS, 3 Jun 2026 (NSE)](logs/TCS_NS_2026-06-03.md) | -8.39% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (sector), `close_case` (sent back: CAUSE_CLAIMED), `close_case` | Moved with its sector, high confidence |
+| [Tata Steel, 23 Nov 2026 (NSE)](logs/TATASTEEL_NS_2026-11-23.md) | -8.43% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `close_case` | Company news, high confidence |
+| [Reliance, 2 Nov 2026 (NSE)](logs/RELIANCE_NS_2026-11-02.md) | +11.60% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `close_case` | Company news, high confidence |
+| [Eicher Motors, 8 Apr 2026 (NSE)](logs/EICHERMOT_NS_2026-04-08.md) | +7.96% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (sector), `search_news_near_day` (company), `close_case` | Moved with its sector, high confidence |
+| [TCS, 8 Dec 2026 (BSE)](logs/TCS_BO_2026-12-08.md) | +0.25% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (sector), `close_case` (sent back: ORDINARY_DAY), `close_case` | An ordinary day, high confidence |
+| [ZF Commercial Vehicle, 16 Nov 2026 (NSE)](logs/ZFCVINDIA_NS_2026-11-16.md) | -5.35% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (sector), `close_case` (sent back: NO_HEADLINE), `close_case` | Company news, medium confidence |
+| [Honeywell Automation, 16 Apr 2026 (NSE)](logs/HONAUT_NS_2026-04-16.md) | +4.39% | `get_day_facts`, `compare_day_with_benchmarks`, `search_news_near_day` (company), `search_news_near_day` (market), `close_case` | No clear reason found, low confidence |
+
+**Limits**: headlines show what happened around the same time, not proof of cause. The checks cover numbers, sources and wording, not whether the news really fits: in the ZF example the agent links a fall to results that were good, so read the headlines yourself. Analyst ratings and price targets are left out, as in the news banner. The company, sector or market split is a rule of thumb: an index "explains" a move if it went the same way by at least half as much. Prices go back two years. On Gemini's free tier, several investigations in a row can hit the per-minute limit; the agent then waits and carries on.
+
+To run a case without the browser: `node tests/detective.live.js TCS.NS 2026-06-03 "Tata Consultancy Services"`. It also saves the log. Offline tests: `node --test tests/detective.test.js`.
+
+### Comparison with the market and sector (Assignment 3)
 A card above the chart shows how the stock did against its market index and its sector index, for the NSE or BSE tab on screen.
 - **Period buttons**: 1 week, 1 month (shown first), 3 months, 6 months and 1 year.
 - **Plain wording**, so it stays clear when prices fell: "Fell 0.63 points less than Nifty Metal", "Stock rose while Nifty Auto fell".
 - **Colours**: green when the stock rose and beat the index, red when it fell and did worse, amber for the cases in between.
 
-The card is filled by `compare_with_benchmarks`, the first of the custom tools for the agent. The agent itself is not built yet.
+The card is filled by `compare_with_benchmarks`, which works on periods ending today. It is not one of the agent's tools: the Chart Detective uses the same index choices and price loading for a single past day.
 - **Market index**: chosen by company size. Large caps use Nifty 50 on NSE and Sensex on BSE. Mid caps use Nifty Midcap 150 and small caps use Nifty Smallcap 250, on both exchanges. Nifty 500 is used when the size is unknown or the size index has too little history.
 - **Company size**: from AMFI's official list (six months to 30 June 2026), saved in `capList.js` and shown as a tag next to the symbol. AMFI updates it twice a year; `tools/build_cap_list.py` rebuilds the file from the new Excel.
 - **Sector index**: the same Nifty sector index for both listings. Yahoo Finance has no usable history for the BSE sector indices.
@@ -59,6 +94,7 @@ To change a benchmark, edit `nse-dashboard/benchmarks.js`. To try the tool on li
 - Price chart with the close, 50-day and 200-day averages and Bollinger bands, plus volume and RSI panels.
 - Range buttons for 3 months, 6 months, 1 year and 2 years.
 - Hover over the chart to see the open, high, low, close, volume and RSI for any day.
+- Click a day to start the Chart Detective.
 
 ### Hover glossary
 - Every indicator, tag and chart legend item with a dotted underline explains itself in plain language: what it is and how to read it.
@@ -99,14 +135,18 @@ Reload the extension in `chrome://extensions` after changing it.
 | `capList.js` | Large, mid and small cap tickers from AMFI, generated by `tools/build_cap_list.py` |
 | `compareTool.js` | The `compare_with_benchmarks` agent tool: schema, calculation and errors |
 | `compareCard.js` | The dashboard card that shows the comparison |
+| `detectiveTools.js` | The Chart Detective's four tools: schemas, calculations, checks and errors |
+| `detectiveAgent.js` | The agent loop, its instructions and the log |
+| `detectiveCard.js` | The case file on the dashboard |
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |
-| `news.js` | Fetches recent headlines (Google News, Bing News, Yahoo Finance) |
+| `news.js` | Fetches headlines: recent ones (Google News, Bing News, Yahoo Finance) and past dates (Google News) |
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
-| `llm.js` | Reads `.env`, streams from Gemini, validates and retries once |
+| `llm.js` | Reads `.env`, streams from Gemini, validates and retries once; also makes the agent's tool-calling requests |
 | `ticker.js` | The scrolling news banner |
-| `tests/` (repo root) | Offline tests for the comparison tool, and a script that runs it on live prices |
+| `tests/` (repo root) | Offline tests, and scripts that run the comparison and the Chart Detective on live data |
+| `logs/` (repo root) | Full LLM logs of the Chart Detective examples |
 | `tools/build_cap_list.py` (repo root) | Rebuilds `capList.js` from AMFI's Excel file |
 | `bench/run_bench.js` (repo root) | Runs the baseline task set on two models and writes `bench/results.md` |
 

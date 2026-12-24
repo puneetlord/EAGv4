@@ -289,6 +289,13 @@ function drawChart(hoverIdx) {
     const i = Math.round(((m - 1) * k) / 5), d = new Date(sl(rows)[i].t);
     g.fillText(d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }), Math.min(Math.max(X(i), 24), W - padR - 14), H - 8);
   }
+  // the day the detective is investigating
+  const pin = STATE.caseDay == null ? -1 : STATE.caseDay - s;
+  if (pin >= 0) {
+    g.strokeStyle = col("--accent"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(pin), pTop); g.lineTo(X(pin), rBot); g.stroke();
+    g.fillStyle = col("--accent"); g.beginPath(); g.arc(X(pin), Y(close[pin]), 6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = col("--panel"); g.lineWidth = 2; g.stroke();
+  }
   // crosshair
   if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < m) {
     g.strokeStyle = muted; g.lineWidth = 1; g.setLineDash([3, 3]);
@@ -300,11 +307,15 @@ function drawChart(hoverIdx) {
 
 function wireChart() {
   const canvas = document.getElementById("chart"), tip = document.getElementById("tip");
+  const dayAt = (e) => { // index within the visible range, or -1
+    const { padL, plotW, m } = STATE.geom, i = Math.floor(((e.clientX - canvas.getBoundingClientRect().left - padL) / plotW) * m);
+    return i >= 0 && i < m ? i : -1;
+  };
+  canvas.onclick = (e) => { const i = STATE ? dayAt(e) : -1; if (i >= 0) DetectiveCard.open(STATE.geom.s + i); };
   canvas.onmousemove = (e) => {
     if (!STATE) return;
-    const rect = canvas.getBoundingClientRect(), { padL, plotW, m, s } = STATE.geom;
-    const i = Math.floor(((e.clientX - rect.left - padL) / plotW) * m);
-    if (i < 0 || i >= m) { tip.hidden = true; return; }
+    const { m, s } = STATE.geom, i = dayAt(e);
+    if (i < 0) { tip.hidden = true; return; }
     const r = STATE.rows[s + i], rsi = STATE.I.rsi[s + i], prev = STATE.rows[s + i - 1];
     drawChart(i);
     tip.hidden = false;
@@ -321,7 +332,7 @@ function wireChart() {
   document.getElementById("ranges").onclick = (e) => {
     const b = e.target.closest("button"); if (!b || !STATE) return;
     document.querySelectorAll("#ranges button").forEach((x) => x.classList.toggle("on", x === b));
-    STATE.range = +b.dataset.n; drawChart(null);
+    STATE.range = +b.dataset.n; drawChart(null); DetectiveCard.suggest();
   };
   window.addEventListener("resize", () => STATE && drawChart(null));
 }
@@ -377,6 +388,7 @@ function renderListing(group, ex, data) {
 
   document.title = baseOf(symbol) + " on " + ex + " | NSE and BSE Technical Dashboard";
   $("view").hidden = false; drawChart(null);
+  DetectiveCard.show(meta.longName || group.name, symbol);
 }
 
 /* Tabs appear only when the company is listed on both exchanges. */
@@ -427,7 +439,7 @@ function renderAlts(group, groups) {
 
 function startLoading() {
   $("error").hidden = true; $("alts").hidden = true; $("view").hidden = true; $("tabs").hidden = true;
-  Ticker.reset();
+  Ticker.reset(); DetectiveCard.close();
   $("loading").textContent = "Looking up NSE and BSE listings…"; $("loading").hidden = false;
 }
 

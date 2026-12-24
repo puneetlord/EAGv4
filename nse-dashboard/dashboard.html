@@ -71,7 +71,22 @@
       </div>
       <canvas id="chart"></canvas>
       <div id="tip" class="tip" hidden></div>
+      <div class="det-hint"><strong>Chart Detective:</strong> click any day on the chart to investigate why the price moved, or start with a big one:
+        <span id="det-days" class="det-days"></span></div>
     </div>
+
+    <section id="detective" class="detective" aria-labelledby="det-title" hidden>
+      <div class="det-head">
+        <div><div class="det-kicker">Case file</div><h2 id="det-title"></h2></div>
+        <div class="det-actions">
+          <button type="button" id="det-stop" class="chip">Stop</button><button type="button" id="det-again" class="chip" hidden>Investigate again</button>
+          <button type="button" id="det-log" class="chip" hidden>Download log</button><button type="button" id="det-close" class="chip">Close</button>
+        </div>
+      </div>
+      <div id="det-verdict" class="det-verdict" aria-live="polite" hidden></div>
+      <ol id="det-steps" class="det-steps"></ol>
+      <div id="det-status" class="det-status" role="status"></div>
+    </section>
 
     <div id="groups" class="groups"></div>
   </section>
@@ -93,6 +108,9 @@
 <script src="llm.js"></script>
 <script src="ticker.js"></script>
 <script src="compareCard.js"></script>
+<script src="detectiveTools.js"></script>
+<script src="detectiveAgent.js"></script>
+<script src="detectiveCard.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

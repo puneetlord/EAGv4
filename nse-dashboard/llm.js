@@ -91,6 +91,39 @@
     return { text, usage, firstTokenMs, ms: Date.now() - t0 };
   }
 
+  const pause = (ms, signal) => new Promise((ok, no) => {
+    const stop = () => { clearTimeout(t); no(new DOMException("Stopped", "AbortError")); };
+    const t = setTimeout(() => { if (signal) signal.removeEventListener("abort", stop); ok(); }, ms);
+    if (signal) { if (signal.aborted) stop(); else signal.addEventListener("abort", stop, { once: true }); }
+  });
+
+  /* One agent turn: the model must answer with a tool call. Waits and retries twice when Gemini is busy or the
+     free tier's per-minute limit is reached. onWait(seconds) runs before each wait. Returns { content, usage }. */
+  async function generateWithTools({ apiKey, model, system, contents, tools, allowed, signal, onWait }) {
+    const functionCallingConfig = { mode: "ANY" };
+    if (allowed) functionCallingConfig.allowedFunctionNames = allowed;
+    const generationConfig = { temperature: 0.2 }, tc = thinkingFor(model);
+    if (tc) generationConfig.thinkingConfig = tc;
+    const body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, tools: [{ functionDeclarations: tools }], toolConfig: { functionCallingConfig }, generationConfig });
+    for (let attempt = 1; ; attempt++) {
+      const r = await fetch(API + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body, signal });
+      const text = await r.text();
+      let j = null; try { j = JSON.parse(text); } catch (e) { /* not JSON */ }
+      const cand = j && j.candidates && j.candidates[0], ok = r.ok && cand && cand.content && cand.content.parts;
+      if (ok) return { content: cand.content, usage: j.usageMetadata };
+      const message = (j && j.error && j.error.message) || (cand && cand.finishReason) || "empty reply";
+      const daily = r.status === 429 && /per ?day/i.test(text);
+      if (attempt < 3 && !daily && (r.ok || [429, 500, 503].includes(r.status))) {
+        const hint = text.match(/"retryDelay":\s*"(\d+)/);
+        const seconds = Math.min(60, hint ? +hint[1] + 1 : 4 * attempt);
+        if (onWait) onWait(seconds);
+        await pause(seconds * 1000, signal);
+        continue;
+      }
+      const err = new Error((r.ok ? "Gemini: " : "Gemini HTTP " + r.status + ": ") + message); err.status = r.status; err.daily = daily; throw err;
+    }
+  }
+
   function costOf(model, usage) {
     const p = PRICES[model];
     if (!p || !usage) return null;
@@ -133,7 +166,7 @@
     return { ok: false, items: [], attempts, model };
   }
 
-  const api = { DEFAULT_MODEL, PRICES, parseEnv, loadEnv, streamGemini, analyseNews, costOf };
+  const api = { DEFAULT_MODEL, PRICES, parseEnv, loadEnv, streamGemini, generateWithTools, analyseNews, costOf };
   if (isNode) module.exports = api;
   else root.LLM = api;
 })(typeof self !== "undefined" ? self : this);

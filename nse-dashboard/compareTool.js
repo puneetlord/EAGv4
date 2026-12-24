@@ -214,7 +214,7 @@
     }
   }
 
-  const api = { DECLARATION, run, startTarget, describe };
+  const api = { DECLARATION, run, startTarget, describe, loadCloses, findSector, ToolError, round };
   if (isNode) module.exports = api;
   else root.CompareTool = api;
 })(typeof self !== "undefined" ? self : this);

@@ -32,8 +32,7 @@
   /* "Reliance Industries Limited" -> "Reliance Industries" so the news search is not too narrow. */
   const cleanName = (n) => (n || "").replace(/\b(limited|ltd)\b\.?/gi, "").replace(/[.,]+$/g, "").replace(/\s+/g, " ").trim();
 
-  async function googleNews(company, signal) {
-    const q = "\"" + cleanName(company) + "\" when:" + MAX_AGE_DAYS + "d";
+  async function googleSearch(q, signal) {
     const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en";
     const r = await fetch(url, signal ? { signal } : undefined);
     if (!r.ok) throw new Error("Google News HTTP " + r.status);
@@ -47,6 +46,23 @@
       if (title && !isNaN(t)) out.push({ title, source, url: tag(it, "link"), time: t });
     }
     return out;
+  }
+  const googleNews = (company, signal) => googleSearch("\"" + cleanName(company) + "\" when:" + MAX_AGE_DAYS + "d", signal);
+
+  const titleKey = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60);
+
+  /* Headlines from past dates, for the Chart Detective. from and to are YYYY-MM-DD in India, both included.
+     Returns { headlines: [{ date, title, source, url }], opinions: number left out }. */
+  async function searchHeadlines(query, from, to) {
+    const shift = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+    // Google's own date limits are loose, so ask a day wider and filter here
+    const got = await googleSearch(`${query} after:${shift(from, -1)} before:${shift(to, 2)}`), seen = new Set();
+    const list = got.map((h) => ({ date: istDate(h.time), title: h.title, source: h.source, url: h.url }))
+      .filter((h) => h.date >= from && h.date <= to)
+      .filter((h) => { const k = titleKey(h.title); if (seen.has(k)) return false; seen.add(k); return true; });
+    // "Dalal Street" and "Wall Street" are places here, not "the Street's" opinion
+    const headlines = list.filter((h) => !isOpinion(h.title.replace(/\b(dalal|wall|d)[ -]street\b/gi, "")));
+    return { headlines, opinions: list.length - headlines.length };
   }
 
   async function bingNews(company, signal) {
@@ -92,13 +108,13 @@
     const headlines = list
       .filter((h) => h.time >= cutoff && !isOpinion(h.title))
       .sort((a, b) => b.time - a.time)
-      .filter((h) => { const k = h.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+      .filter((h) => { const k = titleKey(h.title); if (seen.has(k)) return false; seen.add(k); return true; })
       .slice(0, MAX_HEADLINES)
       .map((h, i) => ({ id: i + 1, date: istDate(h.time), title: h.title, source: h.source, url: h.url }));
     return { headlines, from };
   }
 
-  const api = { fetchHeadlines, cleanName, istDate, isOpinion };
+  const api = { fetchHeadlines, searchHeadlines, cleanName, istDate, isOpinion };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.News = api;
 })(typeof self !== "undefined" ? self : this);
