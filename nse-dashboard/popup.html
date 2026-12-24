@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>NSE and BSE Technical Dashboard</title>
+<title>ShareLens AI</title>
 <link rel="stylesheet" href="dashboard.css">
 <style>
   body.popup { width: 340px; padding: 16px; margin: 0; }
-  .popup h1 { font-size: 18px; margin: 0 0 2px; }
+  .popup h1 { margin: 0; }
+  .popup .brand { margin-bottom: 12px; }
   .popup p { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
   .popup form { display: flex; gap: 6px; }
   .popup input { flex: 1; }
@@ -14,7 +15,13 @@
 </style>
 </head>
 <body class="popup">
-  <h1>NSE and BSE Technical Dashboard</h1>
+  <div class="brand">
+    <img class="brand-logo" src="icons/logo.svg" alt="" width="40" height="40">
+    <div>
+      <h1 class="brand-text">ShareLens AI</h1>
+      <div class="brand-tag">Know why your share moved</div>
+    </div>
+  </div>
   <p>Enter a company name, NSE symbol or BSE code, such as Reliance, TCS or 500325.</p>
   <form id="f">
     <input id="q" type="text" placeholder="Company name, symbol or BSE code" autocomplete="off" autofocus required>

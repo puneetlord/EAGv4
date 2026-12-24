@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "NSE and BSE Technical Dashboard",
+  "name": "ShareLens AI",
   "version": "2.0.0",
-  "description": "Type any company listed on NSE or BSE and get a dashboard of key technical indicators, with a live AI news ticker above the chart.",
+  "description": "Know why your share moved. Technical indicators, live AI news and an AI Chart Detective for any NSE or BSE company.",
   "action": {
-    "default_title": "NSE and BSE Technical Dashboard",
+    "default_title": "ShareLens AI",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },

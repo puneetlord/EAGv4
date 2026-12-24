@@ -3,7 +3,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "nse-dashboard",
-      title: 'NSE and BSE dashboard for "%s"',
+      title: 'Open "%s" in ShareLens AI',
       contexts: ["selection"]
     });
   });

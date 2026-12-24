@@ -28,7 +28,9 @@ button { padding: 8px 14px; border: 0; border-radius: 6px; background: var(--acc
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-text { font-weight: 600; }
+.brand-logo { display: block; flex: none; }
+.brand-text { font-weight: 700; font-size: 18px; line-height: 1.2; }
+.brand-tag { color: var(--muted); font-size: 12.5px; }
 .search { display: flex; gap: 6px; }
 .search input { width: 280px; max-width: 60vw; }
 

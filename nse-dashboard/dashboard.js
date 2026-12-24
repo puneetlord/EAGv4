@@ -386,7 +386,7 @@ function renderListing(group, ex, data) {
     gEl.appendChild(box);
   });
 
-  document.title = baseOf(symbol) + " on " + ex + " | NSE and BSE Technical Dashboard";
+  document.title = baseOf(symbol) + " on " + ex + " | ShareLens AI";
   $("view").hidden = false; drawChart(null);
   DetectiveCard.show(meta.longName || group.name, symbol);
 }

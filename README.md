@@ -1,6 +1,8 @@
-# NSE and BSE Technical Dashboard
+# ShareLens AI
 
-A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both. Click any day on the price chart and an AI agent, the Chart Detective, investigates why the price moved.
+**Know why your share moved.**
+
+ShareLens AI is a Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a company name, NSE symbol or BSE code and it opens a dashboard of key technical indicators for that company, on the NSE (National Stock Exchange of India), the BSE (formerly Bombay Stock Exchange), or both. Click any day on the price chart and an AI agent, the Chart Detective, investigates why the price moved.
 
 ## Features
 
@@ -107,7 +109,7 @@ To change a benchmark, edit `nse-dashboard/benchmarks.js`. To try the tool on li
 - The explanation appears when you hover over the term, Tab to it, or tap it.
 
 ### Right-click context menu
-- Select a company name on any web page, right-click and choose **NSE and BSE dashboard for "..."** to open its dashboard in a new tab.
+- Select a company name on any web page, right-click and choose **Open "..." in ShareLens AI** to open its dashboard in a new tab.
 
 ## Install
 1. Open `chrome://extensions`.
@@ -148,6 +150,7 @@ The Chart Detective needs this key. Reload the extension in `chrome://extensions
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |
+| `icons/` | The ShareLens AI icon: PNGs for Chrome, and the SVG drawings they are made from |
 | `news.js` | Fetches headlines: recent ones (Google News, Bing News, Yahoo Finance) and past dates (Google News) |
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
 | `llm.js` | Reads `.env`, streams from Gemini, validates and retries once; also makes the agent's tool-calling requests |
