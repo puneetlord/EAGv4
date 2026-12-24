@@ -150,7 +150,7 @@ The Chart Detective needs this key. Reload the extension in `chrome://extensions
 | `suggest.js` | Type-ahead suggestion list with keyboard support |
 | `glossary.js` | Plain-language explanations for the hover glossary |
 | `background.js` | Right-click context menu |
-| `icons/` | The ShareLens AI icon: PNGs for Chrome, and the SVG drawings they are made from |
+| `icons/` | The ShareLens AI emblem: `logo.png` for the pages, PNGs for Chrome, and `logo-small.svg`, the simpler drawing behind the 16 px icon |
 | `news.js` | Fetches headlines: recent ones (Google News, Bing News, Yahoo Finance) and past dates (Google News) |
 | `newsSchema.js` | The JSON schema sent to Gemini, the validator, the streaming item parser and the prompts |
 | `llm.js` | Reads `.env`, streams from Gemini, validates and retries once; also makes the agent's tool-calling requests |
