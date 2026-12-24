@@ -34,7 +34,8 @@ A Chrome extension (Manifest V3, version 2.0.0) for Indian stocks. Type a compan
 Click any day on the price chart, or one of the "big move" buttons under it. A case file opens below the chart and an agent works out why the price moved that day, one step at a time.
 
 - **The loop** (`detectiveAgent.js`): each query sends Gemini the whole conversation so far. Gemini picks the next tool, the plugin runs it, and the result joins the conversation. It ends when a verdict is accepted, or after 9 rounds.
-- **The reasoning chain is on screen**: every step shows why the agent took it, the tool it called, the result, and any error it had to recover from. "Download log" saves the full conversation.
+- **Plain view by default**: customers see short progress lines, the headlines found and the verdict, with no tool names or raw data.
+- **The full reasoning chain**: turn on **Show agent steps** in the case file. Every step then also shows why the agent took it, the tool it called, the result, and any error it had to recover from, and "Download log" saves the full conversation. The switch remembers its setting.
 - **The verdict** has a cause, a confidence level and evidence. Each fact links to the headline or tool result behind it.
 
 | Tool | What it does |

@@ -79,8 +79,9 @@
       <div class="det-head">
         <div><div class="det-kicker">Case file</div><h2 id="det-title"></h2></div>
         <div class="det-actions">
+          <label class="det-switch"><input type="checkbox" id="det-dev" role="switch"> Show agent steps</label>
           <button type="button" id="det-stop" class="chip">Stop</button><button type="button" id="det-again" class="chip" hidden>Investigate again</button>
-          <button type="button" id="det-log" class="chip" hidden>Download log</button><button type="button" id="det-close" class="chip">Close</button>
+          <button type="button" id="det-log" class="chip dev-only" hidden>Download log</button><button type="button" id="det-close" class="chip">Close</button>
         </div>
       </div>
       <div id="det-verdict" class="det-verdict" aria-live="polite" hidden></div>

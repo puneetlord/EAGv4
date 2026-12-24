@@ -1,7 +1,9 @@
 "use strict";
 
 /* The "case file" under the chart. Clicking a day starts the agent (detectiveAgent.js) and each step appears here live:
-   why the agent took it, the tool it called, what came back, and at the end the verdict with its evidence. */
+   in plain words by default, and at the end the verdict with its evidence. The "Show agent steps" switch (off by default)
+   also shows why the agent took each step, the tool calls, the results and any errors. Those parts carry the class
+   dev-only; dashboard.css hides them until the switch adds show-steps to the box. */
 const DetectiveCard = (() => {
   const $id = (id) => document.getElementById(id);
   const box = $id("detective"), steps = $id("det-steps"), verdictBox = $id("det-verdict"), status = $id("det-status");
@@ -10,7 +12,10 @@ const DetectiveCard = (() => {
   const tone = (x) => (x > 0 ? "up" : x < 0 ? "down" : "flat");
   const longDay = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+  const plainDates = (text) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => (isNaN(Date.parse(d)) ? d : longDay(d)));
+
   const TITLES = { get_day_facts: "Measure the day", compare_day_with_benchmarks: "Check the market and sector", search_news_near_day: "Search the news", close_case: "File the verdict" };
+  const DOING = { get_day_facts: "Measuring the day's move…", compare_day_with_benchmarks: "Checking the market and sector…", search_news_near_day: "Looking through the news…", close_case: "Checking the evidence…" };
   const CAUSES = {
     company_news: "Company news that day", sector_move: "Moved with its sector", market_move: "Moved with the market",
     corporate_action: "Dividend or split", ordinary_day: "An ordinary day", no_clear_reason: "No clear reason found"
@@ -24,8 +29,8 @@ const DetectiveCard = (() => {
     if (!r.ok) return `${r.error.message} Next: ${r.error.try_next}`;
     if (name === "get_day_facts") {
       const bits = [`${signed(r.change_pct)} in a day`];
-      if (r.times_typical != null) bits.push(`${r.times_typical}x its typical daily move`);
-      if (r.volume_vs_average != null) bits.push(`${r.volume_vs_average}x normal volume`);
+      if (r.times_typical != null) bits.push(`${r.times_typical} times its usual daily move`);
+      if (r.volume_vs_average != null) bits.push(`${r.volume_vs_average} times its normal trading volume`);
       return bits.join(", ") + "." + (r.corporate_action ? " " + r.corporate_action : "") + (r.warning ? " " + r.warning : "");
     }
     if (name === "compare_day_with_benchmarks") return [r.market, r.sector].filter(Boolean).map((x) => `${x.name} ${signed(x.change_pct)}`).join(", ") + ". " + r.pattern_meaning;
@@ -34,15 +39,15 @@ const DetectiveCard = (() => {
   }
 
   function raw(label, value) {
-    const d = make("details", "det-raw"); d.append(make("summary", null, label), make("pre", null, JSON.stringify(value, null, 2)));
+    const d = make("details", "det-raw dev-only"); d.append(make("summary", null, label), make("pre", null, JSON.stringify(value, null, 2)));
     return d;
   }
 
   function addCall({ name, args }) {
-    const li = make("li", "det-step busy"), head = make("div", "det-step-head");
-    head.append(make("strong", null, TITLES[name] || name), make("code", null, name));
+    const li = make("li", "det-step busy" + (name === "close_case" ? " dev-only" : "")), head = make("div", "det-step-head");
+    head.append(make("strong", null, TITLES[name] || name), make("code", "dev-only", name));
     li.append(head);
-    if (args.reason) li.append(make("p", "det-why", args.reason));
+    if (args.reason) li.append(make("p", "det-why dev-only", args.reason));
     const { reason, ...rest } = args;
     li.append(raw("Tool call", rest));
     steps.append(li);
@@ -50,21 +55,28 @@ const DetectiveCard = (() => {
 
   function addResult({ name, result }, headlines) {
     const li = steps.lastElementChild;
-    li.classList.remove("busy"); li.classList.add(result.ok ? "ok" : "bad");
+    li.classList.remove("busy"); li.classList.add(...(result.ok ? ["ok"] : ["bad", "dev-only"])); // customers don't need the agent's retries
     li.append(make("p", "det-found", summary(name, result)));
     if (result.ok && result.headlines) {
       const ul = make("ul", "det-news");
-      result.headlines.slice(0, 4).forEach((h) => { const x = make("li"); x.append(source(h.id, headlines), document.createTextNode(` ${h.title}`), make("span", "muted", ` ${h.source}, ${longDay(h.date)}`)); ul.append(x); });
+      result.headlines.slice(0, 4).forEach((h) => { const x = make("li"); x.append(make("span", "det-src dev-only", h.id), " ", articleLink(h.id, headlines, h.title), make("span", "muted", ` ${h.source}, ${longDay(h.date)}`)); ul.append(x); });
       li.append(ul);
     }
     li.append(raw(result.ok ? "Tool result" : "Error returned to the agent", result));
   }
 
-  /* An evidence id: a link to the article for headlines, plain text for the measured results. */
+  function articleLink(id, headlines, text, className) {
+    const h = headlines.find((x) => x.id === id);
+    if (!h || !/^https?:/.test(h.url)) return make("span", className, text);
+    const a = make("a", className, text); a.href = h.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = `${h.title} (${h.source}, ${longDay(h.date)})`;
+    return a;
+  }
+
+  /* Where a fact comes from: the newspaper's name with a link, plus the evidence id when the agent's steps are shown. */
   function source(id, headlines) {
     const h = headlines.find((x) => x.id === id);
-    if (!h || !/^https?:/.test(h.url)) { const s = make("span", "det-src", id); s.title = "From the tool result " + id + " in the steps below"; return s; }
-    const a = make("a", "det-src", id); a.href = h.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = `${h.title} (${h.source}, ${longDay(h.date)})`;
+    if (!h) { const s = make("span", "det-src dev-only", id); s.title = "From the tool result " + id + " in the steps below"; return s; }
+    const a = articleLink(id, headlines, h.source || "Source", "det-src"); a.append(make("span", "dev-only", " " + id));
     return a;
   }
 
@@ -73,8 +85,8 @@ const DetectiveCard = (() => {
     const top = make("div", "det-stamp");
     top.append(make("strong", null, CAUSES[v.cause]), make("span", "det-conf c-" + v.confidence.toLowerCase(), v.confidence + " confidence"));
     const ul = make("ul", "det-evidence");
-    v.evidence.forEach((e) => { const li = make("li", null, e.fact + " "); e.sources.forEach((id) => li.append(source(id, headlines), " ")); ul.append(li); });
-    verdictBox.append(top, make("p", "det-text", v.verdict), ul,
+    v.evidence.forEach((e) => { const li = make("li", null, plainDates(e.fact) + " "); e.sources.forEach((id) => li.append(source(id, headlines), " ")); ul.append(li); });
+    verdictBox.append(top, make("p", "det-text", plainDates(v.verdict)), ul,
       make("p", "det-caveat", "Headlines show what happened around the same time. They don't prove why the price moved. An AI wrote this verdict, and it is not investment advice."));
     verdictBox.hidden = false;
   }
@@ -123,16 +135,16 @@ const DetectiveCard = (() => {
         apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, company, symbol, date, signal: mine.ctl.signal, caseFile,
         onEvent: (e) => {
           if (!live()) return;
-          if (e.type === "thinking") status.textContent = e.round === 1 ? "The detective is planning the first step…" : "The detective is choosing the next step…";
+          if (e.type === "thinking") status.textContent = e.round === 1 ? "Opening the case…" : "Thinking about what to check next…";
           if (e.type === "waiting") status.textContent = `Gemini is busy. Trying again in ${e.seconds} seconds…`;
-          if (e.type === "call") { status.textContent = "Running a tool…"; addCall(e); }
+          if (e.type === "call") { status.textContent = DOING[e.name] || "Working…"; addCall(e); }
           if (e.type === "result") addResult(e, caseFile.headlines);
         }
       });
       if (!live()) return;
       mine.log = r.log;
       if (r.ok) { done.set(date, r); showVerdict(r.verdict, r.headlines); status.textContent = ""; box.scrollIntoView({ behavior: "smooth", block: "start" }); }
-      else status.textContent = "The detective ran out of steps without a verdict that its evidence supports. The steps above show what it found.";
+      else status.textContent = "No verdict this time: the evidence didn't support a clear one. What was found is shown above.";
     } catch (e) {
       if (!live()) return;
       if (e.log) mine.log = e.log;
@@ -162,6 +174,10 @@ const DetectiveCard = (() => {
 
   /* Called when a company or an exchange tab opens. */
   function show(company, symbol) { close(); listing = { company, symbol, done: new Map() }; suggest(); }
+
+  const dev = $id("det-dev"), applyDev = () => box.classList.toggle("show-steps", dev.checked);
+  dev.onchange = () => { applyDev(); try { chrome.storage.local.set({ showAgentSteps: dev.checked }); } catch (e) { /* storage unavailable */ } };
+  try { chrome.storage.local.get({ showAgentSteps: false }, (v) => { dev.checked = v.showAgentSteps; applyDev(); }); } catch (e) { /* storage unavailable */ }
 
   $id("det-stop").onclick = () => active && active.ctl && active.ctl.abort();
   $id("det-again").onclick = () => active && open(active.index, true);
